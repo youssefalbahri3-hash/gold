@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>التحليل الزمني للذهب</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: غرفة تحكم دقيقة لمتداول الذهب، أرقام أولاً، بلا زخرفة
+   IDEA: لوحة سبائك: شريط ذهبي مختوم في الأعلى وشارت الذهب كقطعة مركزية
+   PICTURE: شارت شموع XAUUSD تمتد إلى المستقبل، والنوافذ الزمنية أعمدة ذهبية كثافتها بحسب الدرجة
+   COLOUR and TYPE: ذهب السبائك #c9a227 مهيمن، حبر فحمي، أحمر للقمم، أخضر للشموع الصاعدة؛ IBM Plex Sans Arabic
+   LAYOUT: شريط علوي بالقراءات، الشارت بعرض كامل، ثم الأقسام بالترتيب: نوافذ، مربع التسعة، دورات، موسمية، فورييه، اختبار، قمر، تقرير، بيانات */
+:root{color-scheme:dark;--bg:#121110;--ink:#f0ebdf;--mut:#a8a191;--line:#2c2a25;--panel:#1a1916;--gold:#c9a227;--goldd:#e2bf4f;--up:#3bb37c;--dn:#ee6a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--gold);color:#17150f}
+.top h1{font-size:clamp(28px,4.4vw,46px);line-height:1.08;margin:0 0 4px;text-wrap:balance}
+.top p{margin:0;font-size:15px}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}
+.read{background:rgba(255,255,255,.32);border-radius:10px;padding:10px 14px}
+.read b{display:block;font-size:clamp(19px,2.4vw,26px);line-height:1.25}
+.read span{font-size:13px}
+nav.scroll{display:flex;gap:6px;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:99px;background:var(--panel)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:70ch;font-size:15px}
+.fig{position:relative;height:clamp(340px,58vh,560px);background:var(--panel);border-radius:12px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--gold);color:#17150f;border-color:var(--gold);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--goldd);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:110px;direction:ltr;font-size:13px}
+label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ltr{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.sc{display:inline-block;min-width:44px;text-align:center;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--panel)}
+.sc.hi{background:var(--gold);color:#17150f}
+.meter{height:8px;background:var(--panel);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--gold)}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.box{background:var(--panel);border-radius:12px;padding:16px}
+.empty{border:2px dashed var(--gold);border-radius:12px;padding:16px;margin-bottom:14px}
+.info{font-size:14px;min-height:24px;margin-top:8px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+pre{overflow-x:auto;background:var(--panel);border-radius:12px;padding:16px;font:14px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;white-space:pre-wrap}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.chk{width:22px;height:22px;min-height:0;accent-color:#c9a227}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band top"><div class="wrap">
+  <h1>التحليل الزمني للذهب XAUUSD</h1>
+  <p>جان · مربعات 12 و52 و90 و144 · مربع التسعة · فيبوناتشي · دورات القمم والقيعان · فورييه · موسمية · توافق زمني</p>
+  <div class="reads">
+    <div class="read"><span>آخر سعر في البيانات</span><b id="rPrice" dir="ltr" style="text-align:right">—</b><span id="rDate">لا توجد بيانات بعد</span></div>
+    <div class="read"><span>أقرب نافذة زمنية قوية</span><b id="rNext">—</b><span id="rNextS"></span></div>
+    <div class="read"><span>أقوى نافذة خلال الأفق</span><b id="rBest">—</b><span id="rBestS"></span></div>
+    <div class="read"><span>أقرب مقاومة رقمية</span><b id="rUp" dir="ltr" style="text-align:right">—</b><span id="rUpS"></span></div>
+    <div class="read"><span>أقرب دعم رقمي</span><b id="rDn" dir="ltr" style="text-align:right">—</b><span id="rDnS"></span></div>
+    <div class="read"><span>وايكوف</span><b id="rWy">—</b><span id="rWyS"></span></div>
+    <div class="read"><span>نقطة الارتكاز الرئيسية</span><b id="rAnc" dir="ltr" style="text-align:right">—</b><span id="rAncS"></span></div>
+  </div>
+</div></header>
+
+<nav class="scroll" aria-label="الأقسام">
+  <a href="#chart">الشارت</a><a href="#windows">النوافذ</a><a href="#pt">سعر وزمن الانعكاس</a><a href="#numeric">التحليل الرقمي</a><a href="#wyckoff">وايكوف وسلوك السعر</a><a href="#son">مربع التسعة</a><a href="#cycles">الدورات</a><a href="#season">الموسمية</a><a href="#fourier">فورييه</a><a href="#test">الاختبار التاريخي</a><a href="#moon">القمر</a><a href="#report">التقرير</a><a href="#data">البيانات والإعدادات</a>
+</nav>
+
+<section class="band" id="chart"><div class="wrap">
+  <div id="emptyMsg" class="empty" hidden>
+    <b>ارفع بيانات الذهب اليومية لتفعيل التحليل الكامل.</b>
+    <div class="note">الصفحة لا تستطيع جلب الأسعار الحية من الإنترنت، لذلك تعمل الآن على أهم القمم والقيعان التاريخية للذهب فقط. صدّر ملف CSV لزوج XAUUSD من TradingView أو Stooq أو Investing.com وارفعه من قسم <a href="#data">البيانات</a>.</div>
+  </div>
+  <div class="fig"><canvas id="cv" aria-label="شارت الذهب مع النوافذ الزمنية"></canvas></div>
+  <div class="row" id="views"></div>
+  <div class="row" id="ctfs"></div>
+  <div class="legend">
+    <span><i style="background:#c9a227"></i>نافذة زمنية (كلما زاد اللون زادت الدرجة)</span>
+    <span><i style="background:var(--dn)"></i>قمة</span><span><i style="background:var(--up)"></i>قاع</span>
+    <span><i style="background:var(--dn);opacity:.35"></i>منطقة مقاومة رقمية</span><span><i style="background:var(--up);opacity:.35"></i>منطقة دعم رقمية</span><span><i style="border:2px solid var(--dn)"></i>صندوق سعر/زمن</span><span>- - خط جان 1×1</span><span>● بدر ○ قمر جديد</span>
+  </div>
+  <div class="info" id="info">اضغط على الشارت لعرض تفاصيل اليوم أو النافذة.</div>
+</div></section>
+
+<section class="band" id="windows" style="background:var(--panel)"><div class="wrap">
+  <h2>النوافذ الزمنية القادمة</h2>
+  <p class="lead">كل نافذة تجمع دورات مستقلة تتقارب في فترة واحدة. الدرجة من 100 تقيس توافق الأدلة حسب نموذج المرجع، ولا تمثل احتمال انعكاس أو نجاح صفقة.</p>
+  <div class="scroll"><table class="stack" id="tWin"></table></div>
+</div></section>
+
+<section class="band" id="pt"><div class="wrap">
+  <h2>سعر وزمن الانعكاس المحتمل</h2>
+  <p class="lead">كل صف يجمع نافذة زمنية مع أقرب مناطق السعر الرقمية: متى نراقب، وأين قد تتكوّن القمة إذا وصل السعر صاعداً، وأين قد يتكوّن القاع إذا وصل هابطاً. خط جان 1×1 يبين أين سيكون السعر لو تحرك بمقياس السعر/الزمن من الارتكاز. التأكيد من حركة السعر يبقى شرطاً (20 نقطة في نموذج المرجع لا تُحسب آلياً).</p>
+  <div class="scroll"><table class="stack" id="tPT"></table></div>
+</div></section>
+
+<section class="band" id="numeric" style="background:var(--panel)"><div class="wrap">
+  <h2>التحليل الرقمي: مناطق السعر</h2>
+  <p class="lead" id="numLead"></p>
+  <div class="cols">
+    <div><h3>مقاومات فوق السعر</h3><div class="scroll"><table class="stack" id="tUp"></table></div></div>
+    <div><h3>دعوم تحت السعر</h3><div class="scroll"><table class="stack" id="tDn"></table></div></div>
+  </div>
+  <div class="grid" id="numStats" style="margin-top:18px"></div>
+  <details style="margin-top:16px"><summary style="cursor:pointer;min-height:44px;padding-top:10px">كل المستويات المحسوبة (الأقرب 150)</summary><div class="scroll"><table class="stack" id="tAll"></table></div></details>
+  <p class="note">المنطقة = مستويات من أدوات مختلفة متقاربة ضمن التسامح. الدرجة تقيس التوافق ولا تعني احتمال الانعكاس؛ الأوزان افتراضية حتى تُختبر تاريخياً.</p>
+</div></section>
+
+<section class="band" id="wyckoff"><div class="wrap">
+  <h2>وايكوف: سلوك السعر وقوة الحركة</h2>
+  <p class="lead">جان يحدد متى وأين، ووايكوف يفحص كيف يتصرف السعر هناك: الاتجاه وقوته، نطاق التجميع أو التصريف، الأحداث (SC، AR، ST، Spring، SOS، LPS، BC، UT، UTAD، SOW، LPSY)، الجهد مقابل النتيجة، والامتصاص. النتيجة قد تكون «غير محددة» عندما لا تتضح الشروط.</p>
+  <div id="wyBody"></div>
+</div></section>
+
+<section class="band" id="son"><div class="wrap cols">
+  <div>
+    <h2>مربع التسعة: مستويات السعر</h2>
+    <p class="lead">من سعر نقطة الارتكاز الرئيسية: المستوى = (√السعر ± الزاوية/180)². كل 360° دورة كاملة على الحلزون.</p>
+    <div class="scroll"><table id="tSon"></table></div>
+  </div>
+  <div>
+    <h2>دورات جان وفيبوناتشي من الارتكاز</h2>
+    <p class="lead" id="ancLine"></p>
+    <div class="scroll"><table class="stack" id="tGann"></table></div>
+  </div>
+</div></section>
+
+<section class="band" id="cycles" style="background:var(--panel)"><div class="wrap cols">
+  <div>
+    <h2>دورات القمم والقيعان</h2>
+    <p class="lead">من قاع إلى قاع ومن قمة إلى قمة: المتوسط والانحراف المعياري σ والنافذة القادمة = آخر نقطة + المتوسط ± σ.</p>
+    <div id="cyc"></div>
+  </div>
+  <div>
+    <h2>تربيع الزمن والسعر</h2>
+    <p class="lead">مدى آخر موجة بالدولار ÷ مقياس السعر = عدد الوحدات الزمنية حتى التربيع.</p>
+    <div id="sq"></div>
+    <h2 style="margin-top:22px">تقسيم الدائرة 360°</h2>
+    <p class="lead" id="angLead"></p>
+    <div class="scroll"><table id="tAng"></table></div>
+  </div>
+</div></section>
+
+<section class="band" id="season"><div class="wrap">
+  <h2>الموسمية الشهرية للذهب</h2>
+  <p class="lead">متوسط العائد الشهري = مجموع عوائد الشهر ÷ عدد السنوات، مع نسبة الأشهر الإيجابية وأكبر صعود وهبوط.</p>
+  <div class="scroll"><table class="stack" id="tSea"></table></div>
+</div></section>
+
+<section class="band" id="fourier" style="background:var(--panel)"><div class="wrap">
+  <h2>تحليل فورييه: أقوى الدورات</h2>
+  <p class="lead">تحويل فورييه على لوغاريتم الإغلاق بعد إزالة الاتجاه ونافذة Hann. الطول بالشموع اليومية. الدورات الطويلة تظهر أقوى عادة، فاختبر ثباتها قبل الاعتماد عليها.</p>
+  <div id="fou"></div>
+</div></section>
+
+<section class="band" id="test"><div class="wrap">
+  <h2>الاختبار التاريخي للنوافذ</h2>
+  <p class="lead">نحسب نوافذ جان وفيبوناتشي والذكريات السنوية من الارتكازات المختارة على الماضي، ثم نفحص هل تكوّنت قمة أو قاع فعلي داخلها. القاعدة العشوائية تبين نسبة النجاح المتوقعة بالصدفة.</p>
+  <div id="bt"></div>
+</div></section>
+
+<section class="band" id="moon" style="background:var(--panel)"><div class="wrap">
+  <h2>الدورات القمرية القادمة</h2>
+  <p class="lead">دورة قمرية ≈ 29.53 يوماً. التواريخ تقريبية بحدود يوم واحد، وهي فرضية غير مثبتة علمياً للتنبؤ بالسوق، تُعرض للاختبار فقط ولا تدخل في الدرجة.</p>
+  <div class="scroll"><table id="tMoon"></table></div>
+</div></section>
+
+<section class="band" id="report"><div class="wrap">
+  <h2>نموذج التحليل اليومي</h2>
+  <p class="lead">التقرير يتعبأ تلقائياً من الحسابات. أكمل قسم تأكيد السعر بنفسك من الشارت (السيولة، الهيكل، الزخم).</p>
+  <div class="row"><button class="pri" id="copyRep">نسخ التقرير</button><span class="note" id="copyMsg"></span></div>
+  <pre id="rep"></pre>
+</div></section>
+
+<section class="band" id="data" style="background:var(--panel)"><div class="wrap">
+  <h2>البيانات والإعدادات</h2>
+  <div class="box" style="margin-bottom:14px">
+    <b>الربط بالسوق والتحليل الثابت</b>
+    <p class="note">التحليل يُحسب على فريم التحليل (الكبير) ويبقى ثابتاً. أزرار الفريم تحت الشارت تغيّر الشموع فقط لترى سلوك السعر عند المناطق.</p>
+    <div class="grid" style="margin-top:8px">
+      <label>المصدر<select id="lvSrc"><option value="bn">Binance · PAXG/USDT (بدون مفتاح)</option><option value="td">Twelve Data · XAU/USD (مفتاح مجاني)</option></select></label>
+      <label>مفتاح Twelve Data<input id="lvKey" type="password" dir="ltr" autocomplete="off"></label>
+      <label>فريم التحليل (ثابت)<select id="lvAtf"><option value="1day">يومي</option><option value="4h">4 ساعات</option><option value="1h">ساعة</option></select></label>
+      <label>التحديث التلقائي<select id="lvAuto"><option value="0">متوقف</option><option value="5">كل 5 دقائق</option><option value="15">كل 15 دقيقة</option></select></label>
+    </div>
+    <div class="row"><button class="pri" id="lvGo">اتصال وتحميل</button></div>
+    <div class="info" id="lvMsg"></div>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="box">
+        <b>بيانات الذهب (CSV)</b>
+        <p class="note">الأعمدة: التاريخ، الافتتاح، الأعلى، الأدنى، الإغلاق. يقبل تصدير TradingView وStooq وInvesting.com وMT4/MT5. للأفضل: بيانات يومية لعدة سنوات.</p>
+        <div class="row"><input type="file" id="file" accept=".csv,.txt,text/csv"></div>
+        <label>أو الصق البيانات هنا<textarea id="paste" placeholder="Date,Open,High,Low,Close&#10;2026-11-27,4050.1,4072.3,4031.0,4061.5"></textarea></label>
+        <div class="row"><button class="pri" id="loadPaste">تحميل البيانات الملصقة</button><button id="clearData">حذف البيانات</button></div>
+        <div class="info" id="dataMsg"></div>
+      </div>
+      <div class="box" style="margin-top:14px">
+        <b>إضافة قمة أو قاع يدوياً</b>
+        <div class="grid" style="margin-top:8px">
+          <label>التاريخ والوقت (UTC)<input type="datetime-local" id="mDate"></label>
+          <label>السعر<input type="number" id="mPrice" step="0.01" inputmode="decimal"></label>
+          <label>النوع<select id="mType"><option value="L">قاع</option><option value="H">قمة</option></select></label>
+        </div>
+        <div class="row"><button class="pri" id="mAdd">إضافة</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="box">
+        <b>الإعدادات</b>
+        <div class="grid" style="margin-top:8px">
+          <label>وحدة العد<select id="sUnit"><option value="cal">أيام تقويمية</option><option value="bars">شموع / أيام تداول</option></select></label>
+          <label>حساسية القمم والقيعان (شموع كل جانب)<input type="number" id="sK" min="2" max="60"></label>
+          <label>تسامح التوافق (± أيام أو شموع، 0 = تطابق تام)<input type="number" id="sTol" min="0" max="10"></label>
+          <label>الأفق القادم (أيام)<input type="number" id="sHor" min="10" max="1000"></label>
+          <label>أدنى درجة للنافذة<input type="number" id="sMin" min="0" max="100"></label>
+          <label>طول الدورة الرئيسية لتقسيم 360°<input type="number" id="sMaster" min="10" max="5000"></label>
+          <label>مقياس السعر ($ لكل وحدة زمن)<input type="number" id="sScale" min="0.01" step="0.01"></label>
+          <label>تسامح مناطق السعر ($، 0 = تلقائي 0.15 ATR)<input type="number" id="sPtol" min="0" step="0.01"></label>
+          <label>أدنى درجة لمنطقة السعر<input type="number" id="sPmin" min="0" max="100"></label>
+        </div>
+        <b style="display:block;margin-top:16px">أوزان نظام التقييم (المجموع 100)</b>
+        <div class="grid" style="margin-top:8px" id="wts"></div>
+        <div class="note" id="wSum"></div>
+        <b style="display:block;margin-top:16px">أوزان التحليل الرقمي (80 + 20 تأكيد السعر اليدوي)</b>
+        <div class="grid" style="margin-top:8px" id="wpts"></div>
+        <b style="display:block;margin-top:16px">وايكوف</b>
+        <div class="grid" style="margin-top:8px">
+          <label>أقصى اتساع للنطاق (× ATR)<input type="number" id="sWrm" min="2" max="40" step="0.5"></label>
+          <label>أقل طول للنطاق (شموع)<input type="number" id="sWmin" min="10" max="200"></label>
+        </div>
+        <div class="grid" style="margin-top:8px" id="wwts"></div>
+      </div>
+    </div>
+  </div>
+  <h2 style="margin-top:28px">القمم والقيعان: اختر نقاط الارتكاز</h2>
+  <div class="row" id="degs"><button data-k="2">موجات دقيقة جداً (2)</button><button data-k="5">صغرى (5)</button><button data-k="10">متوسطة (10)</button><button data-k="21">كبرى (21)</button></div>
+  <p class="lead">علّم النقاط التي تُحسب منها الدورات. أول نقطة معلّمة (الأحدث) هي الارتكاز الرئيسي لمربع التسعة والتقرير. النقاط التاريخية المحفوظة: قمة 2011، قاع 2015، قمة 2020، قاع 2022، والقمة التاريخية 28 يناير 2026 (5,589.38$).</p>
+  <div class="scroll"><table class="stack" id="tPiv"></table></div>
+</div></section>
+
+<script>
+{
+const DAY=864e5;
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const hm=t=>{const d=new Date(t);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
+const fmtDay=t=>{const d=new Date(t);return d.getUTCDate()+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const fmtD=t=>fmtDay(t)+(INTRA?' '+hm(t)+' UTC':'');
+const fmtS=t=>{const d=new Date(t);return d.getUTCDate()+' '+MONTHS[d.getUTCMonth()]+(INTRA?' '+hm(t):'')};
+let BAR=864e5,INTRA=false;
+const fmtP=p=>Number(p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const r1=x=>Number.isInteger(x)?String(x):x.toFixed(1);
+const pct=x=>(x>=0?'+':'')+(x*100).toFixed(2)+'%';
+const dayUTC=t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+
+const PRESETS=[
+ {d:'2011-09-06',p:1921,type:'H'},{d:'2015-12-17',p:1046,type:'L'},{d:'2020-08-07',p:2075,type:'H'},
+ {d:'2022-09-28',p:1615,type:'L'},{d:'2026-01-28',p:5589.38,type:'H'}];
+const GANN=[7,10,14,20,21,28,30,45,49,52,56,60,78,90,112,120,135,144,180,210,225,240,270,300,315,330,360,720,1080,1440];
+const SQ12=[12,24,36,48,60,72,84,96,108,120,132,144];
+const SQ144=[18,36,48,72,96,108,126,144];
+const SQ52=[52,104,156,208];
+const FIB=[13,21,34,55,89,144,233,377,610,987,1597];
+const ANG=[22.5,30,45,60,90,120,135,180,225,240,270,315,360];
+const SON=[];for(let k=1;k<=20;k++)for(let m=2;m<=8;m+=2){const v=(2*k-1)**2+k*m;if(v>=7)SON.push({v,a:m*45})}
+const WDEF={gann:15,fib:10,hist:20,major:15,anniv:10,season:10,mtf:20};
+const WLAB={gann:'جان',fib:'فيبوناتشي',hist:'الدورات التاريخية',major:'القمم والقيعان الرئيسية',anniv:'الذكريات السنوية',season:'الموسمية',mtf:'توافق الفريمات'};
+
+let S={wrm:8,wmin:20,ww:{ctx:10,rng:10,ev:20,er:15,rv:10,st:10,sos:15,mtf:10},ptol:0,pmin:35,wp:{son:15,fib:15,d144:10,sq:10,sym:10,harm:10,hist:10},unit:'cal',k:5,tol:1,hor:120,min:50,master:360,scale:10,view:250,w:{...WDEF},anchors:[]};
+let bars=[],manual=[],auto=[],allP=[],R={};
+
+/* ---------- storage ---------- */
+function save(){try{localStorage.setItem('gis-v5',JSON.stringify({S,manual,bars:bars.map(b=>[b.t,b.o,b.h,b.l,b.c,b.v||0])}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem('gis-v5')||'null');if(!j)return;S={...S,...j.S,w:{...WDEF,...(j.S||{}).w},wp:{son:15,fib:15,d144:10,sq:10,sym:10,harm:10,hist:10,...(j.S||{}).wp},ww:{ctx:10,rng:10,ev:20,er:15,rv:10,st:10,sos:15,mtf:10,...(j.S||{}).ww}};manual=j.manual||[];bars=(j.bars||[]).map(a=>({t:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5]||0}))}catch(e){}}
+
+/* ---------- CSV ---------- */
+function splitCSV(line,dl){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===dl){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(s=>s.trim())}
+function num(s){if(s==null)return NaN;s=String(s).trim();if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s.replace(/[^0-9.\-eE]/g,''))}
+function pdate(s){s=String(s).trim().replace(/^"|"$/g,'');
+ if(/^\d{9,13}$/.test(s)){const n=+s;return n<1e11?n*1000:n}
+ let m=/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s);if(m)return Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));
+ m=/^(\d{4})(\d{2})(\d{2})$/.exec(s);if(m)return Date.UTC(+m[1],m[2]-1,+m[3]);
+ m=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(s);if(m){const a=+m[1],b=+m[2];let d,mo;if(a>12){d=a;mo=b}else if(b>12){mo=a;d=b}else if(s.includes('/')){mo=a;d=b}else{d=a;mo=b}return Date.UTC(+m[3],mo-1,d)}
+ let t=Date.parse(s+' UTC');if(isNaN(t))t=Date.parse(s);return t}
+function parseCSV(txt){
+ const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(lines.length<2)throw new Error('الملف فارغ أو قصير');
+ const f=lines[0];const dl=[',',';','\t'].sort((a,b)=>f.split(b).length-f.split(a).length)[0];
+ let head=splitCSV(f,dl).map(h=>h.toLowerCase().replace(/[<>"]/g,''));
+ let ci={d:0,o:1,h:2,l:3,c:4,v:5},start=0;
+ if(isNaN(pdate(head[0]))||!/\d/.test(head[0])){start=1;const fi=re=>head.findIndex(h=>re.test(h));
+  ci={d:fi(/date|time|تاريخ/),o:fi(/^open|افتتاح/),h:fi(/^high|أعلى|اعلى/),l:fi(/^low|أدنى|ادنى/),c:fi(/^close|^price|^last|إغلاق|اغلاق|السعر/)};{const tv=fi(/tickvol/),vv=fi(/^vol|حجم/);ci.v=tv>=0?tv:vv}
+  if(ci.d<0)ci.d=0;if(ci.c<0)ci.c=ci.o>=0?4:1;
+  const tc=head.findIndex(h=>/^time$/.test(h));if(tc>=0&&tc!==ci.d&&/date/.test(head[ci.d]))ci.tm=tc}
+ const out=[];
+ for(let i=start;i<lines.length;i++){const c=splitCSV(lines[i],dl);let t=pdate(c[ci.d]);
+  if(ci.tm!=null&&c[ci.tm]){const m=/(\d{1,2}):(\d{2})/.exec(c[ci.tm]);if(m)t+=(+m[1]*60+ +m[2])*6e4}
+  const cl=num(c[ci.c]);if(isNaN(t)||!(cl>0))continue;
+  let o=num(c[ci.o]),h=num(c[ci.h]),l=num(c[ci.l]);if(!(o>0))o=cl;if(!(h>0))h=Math.max(o,cl);if(!(l>0))l=Math.min(o,cl);
+  const vv=ci.v>=0?num(c[ci.v]):NaN;out.push({t,o,h:Math.max(h,o,cl),l:Math.min(l,o,cl),c:cl,v:vv>=0?vv:0})}
+ out.sort((a,b)=>a.t-b.t);const u=[];for(const b of out){if(u.length&&u[u.length-1].t===b.t)u[u.length-1]=b;else u.push(b)}
+ if(u.length<20)throw new Error('لم أجد صفوفاً كافية بتاريخ وسعر صحيحين');return u}
+
+/* ---------- time helpers ---------- */
+function idxOf(t){let lo=0,hi=bars.length-1;if(hi<0||t<bars[0].t||t>bars[hi].t+DAY)return -1;while(lo<hi){const m=(lo+hi)>>1;if(bars[m].t<t)lo=m+1;else hi=m}return lo}
+function addWk(t,n){let r=Math.round(n);while(r>0){t+=DAY;const w=new Date(t).getUTCDay();if(w!==0&&w!==6)r--}return t}
+function wkBetween(a,b){let n=0,t=dayUTC(a);const e=dayUTC(b);while(t<e){t+=DAY;const w=new Date(t).getUTCDay();if(w!==0&&w!==6)n++}return n}
+function setBar(){if(bars.length<3){BAR=DAY;INTRA=false;return}const d=[];for(let i=Math.max(1,bars.length-400);i<bars.length;i++)d.push(bars[i].t-bars[i-1].t);d.sort((a,b)=>a-b);BAR=d[d.length>>1]||DAY;INTRA=BAR<20*3600e3}
+const norm=t=>INTRA?t:dayUTC(t);
+const TOL=()=>S.tol*(S.unit==='cal'||!bars.length?DAY:(INTRA?BAR:DAY));
+function stepBars(t,n){let r=Math.round(n);if(!INTRA)return addWk(t,r);let guard=0;while(r>0&&guard++<1e6){t+=BAR;const d=new Date(t),w=d.getUTCDay(),h=d.getUTCHours();if(w===6||(w===0&&h<22)||(w===5&&h>=22))continue;r--}return t}
+function project(a,n){
+ if(S.unit==='cal'||!bars.length)return norm(a.t)+(INTRA?n:Math.round(n))*DAY;
+ const i=a.idx;if(i<0)return stepBars(norm(a.t),n);
+ const j=i+Math.round(n);if(j<bars.length)return norm(bars[j].t);
+ return stepBars(norm(bars[bars.length-1].t),j-(bars.length-1))}
+function units(a,b){if(S.unit==='cal'||!bars.length)return(norm(b.t)-norm(a.t))/DAY;if(a.idx>=0&&b.idx>=0)return b.idx-a.idx;return wkBetween(a.t,b.t)}
+const uName=()=>S.unit==='cal'||!bars.length?'يوم':'شمعة';
+const toDays=n=>S.unit==='cal'||!bars.length?n:n*BAR/DAY*7/5;
+const dPB=()=>bars.length>1?Math.max(1/24/60,(bars[bars.length-1].t-bars[0].t)/DAY/(bars.length-1)):1;
+const lastT=()=>bars.length?norm(bars[bars.length-1].t):dayUTC(Date.now());
+
+/* ---------- pivots ---------- */
+function detect(k){const P=[],n=bars.length;for(let i=k;i<n-k;i++){let hi=true,lo=true;for(let j=i-k;j<=i+k;j++){if(j===i)continue;if(bars[j].h>bars[i].h)hi=false;if(bars[j].l<bars[i].l)lo=false;if(!hi&&!lo)break}
+ if(hi)P.push({t:bars[i].t,p:bars[i].h,type:'H',src:'auto',idx:i});if(lo)P.push({t:bars[i].t,p:bars[i].l,type:'L',src:'auto',idx:i})}
+ const A=[];for(const p of P){const q=A[A.length-1];if(q&&q.type===p.type){if(p.type==='H'?p.p>=q.p:p.p<=q.p)A[A.length-1]=p}else A.push(p)}return A}
+const key=p=>p.type+(INTRA?new Date(p.t).toISOString().slice(0,16):iso(p.t));
+function buildPivots(){
+ auto=bars.length>3*S.k?detect(S.k):[];
+ const m=new Map();
+ R.atKey=null;
+ PRESETS.forEach(x=>{const t=Date.parse(x.d);const o={t,p:x.p,type:x.type,src:'preset',idx:idxOf(t)};
+  if(o.idx>=0){let bj=-1;for(let j=0;j<bars.length;j++){if(Math.abs(bars[j].t-t)>2.5*DAY)continue;if(bj<0||(x.type==='H'?bars[j].h>bars[bj].h:bars[j].l<bars[bj].l))bj=j}
+   if(bj>=0){o.t=bars[bj].t;o.p=x.type==='H'?bars[bj].h:bars[bj].l;o.idx=bj;o.snap=true}}
+  m.set(key(o),o);if(x.d==='2026-01-28')R.atKey=key(o)});
+ auto.forEach(p=>m.set(key(p),p));
+ manual.forEach(x=>{const t=Date.parse(x.d.length>10?x.d+'Z':x.d);const o={t,p:x.p,type:x.type,src:'manual',idx:idxOf(t)};m.set(key(o),o)});
+ allP=[...m.values()].sort((a,b)=>b.t-a.t);
+ S.anchors=S.anchors.filter(k=>m.has(k));
+ if(!S.anchors.length){const pick=(auto.length?auto.slice(-3).reverse():[]).map(key);if(R.atKey)pick.push(R.atKey);if(!auto.length)pick.push('L2022-09-28','L2015-12-17');S.anchors=[...new Set(pick)]}
+}
+const anchorsSel=()=>allP.filter(p=>S.anchors.includes(key(p)));
+
+/* ---------- engines ---------- */
+function gannEvents(a,aid,out){
+ const push=(n,cat,lab,long)=>out.push({t:project(a,n),cat,n,lab,aid,long:long??toDays(n)>=90});
+ const seen=new Map();const reg=(n,lab)=>{seen.set(n,(seen.get(n)?seen.get(n)+' · ':'')+lab)};
+ GANN.forEach(n=>reg(n,'جان '+n));SQ12.forEach(n=>reg(n,'مربع 12'));SQ144.forEach(n=>reg(n,'مربع 144'));
+ [90,180,270,360].forEach(n=>reg(n,'مربع 90'));
+ SON.forEach(o=>{if(o.v<=1600)reg(o.v,'مربع التسعة '+o.a+'°')});
+ ANG.forEach(g=>{const n=Math.round(S.master*g/360);reg(n,g+'° من '+S.master)});
+ seen.forEach((lab,n)=>push(n,'gann',lab));
+ SQ52.forEach(w=>push(w*(S.unit==='cal'||!bars.length?7:5),'gann','مربع 52: '+w+' أسبوع',true));
+ FIB.forEach(n=>push(n,'fib','فيبوناتشي '+n));
+ const d=new Date(norm(a.t));for(let y=1;y<=15;y++)out.push({t:Date.UTC(d.getUTCFullYear()+y,d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()),cat:'anniv',n:y,lab:'ذكرى '+y+' سنة',aid,long:true});
+}
+function histStats(list,type){const L=list.filter(p=>p.type===type).sort((a,b)=>a.t-b.t);const iv=[];for(let i=1;i<L.length;i++)iv.push(units(L[i-1],L[i]));const use=iv.slice(-12);if(use.length<2)return null;
+ const m=use.reduce((a,b)=>a+b,0)/use.length,sd=Math.sqrt(use.reduce((a,b)=>a+(b-m)**2,0)/use.length);return{n:use.length,mean:m,sd,last:L[L.length-1],iv:use,min:Math.min(...use),max:Math.max(...use)}}
+function legStats(list){const L=[...list].sort((a,b)=>a.t-b.t);const up=[],dn=[];for(let i=1;i<L.length;i++){if(L[i].type===L[i-1].type)continue;const d=units(L[i-1],L[i]),ch=(L[i].p-L[i-1].p)/L[i-1].p;(L[i].type==='H'?up:dn).push({d,ch})}const av=(a,f)=>a.length?a.slice(-12).reduce((s,x)=>s+f(x),0)/Math.min(a.length,12):NaN;return{upD:av(up,x=>x.d),upC:av(up,x=>x.ch),dnD:av(dn,x=>x.d),dnC:av(dn,x=>x.ch)}}
+function seasonal(){if(bars.length<300)return null;const mc=new Map();bars.forEach(b=>{const d=new Date(b.t);const k=d.getUTCFullYear()*12+d.getUTCMonth();const e=mc.get(k);if(!e)mc.set(k,{c:b.c,h:b.h,l:b.l});else{e.c=b.c;e.h=Math.max(e.h,b.h);e.l=Math.min(e.l,b.l)}});
+ const ks=[...mc.keys()].sort((a,b)=>a-b);const M=Array.from({length:12},()=>[]);
+ for(let i=1;i<ks.length;i++){if(ks[i]-ks[i-1]!==1)continue;const p=mc.get(ks[i-1]).c,e=mc.get(ks[i]);M[ks[i]%12].push({r:e.c/p-1,v:(e.h-e.l)/p})}
+ return M.map((a,i)=>{if(!a.length)return{m:i,n:0};const r=a.map(x=>x.r);return{m:i,n:a.length,avg:r.reduce((s,x)=>s+x,0)/a.length,pos:r.filter(x=>x>0).length/a.length,best:Math.max(...r),worst:Math.min(...r),vol:a.reduce((s,x)=>s+x.v,0)/a.length}})}
+function fourier(){const n=Math.min(bars.length,2048);if(n<200)return null;const xs=bars.slice(-n).map(b=>Math.log(b.c));
+ let sx=0,sy=0,sxy=0,sxx=0;xs.forEach((y,i)=>{sx+=i;sy+=y;sxy+=i*y;sxx+=i*i});const b=(n*sxy-sx*sy)/(n*sxx-sx*sx),a=(sy-b*sx)/n;
+ const d=xs.map((y,i)=>(y-a-b*i)*(0.5-0.5*Math.cos(2*Math.PI*i/(n-1))));const res=[];
+ for(let P=8;P<=Math.min(n/3,520);P+=(P<40?1:P<120?2:P<260?4:8)){const w=2*Math.PI/P;let re=0,im=0;for(let i=0;i<n;i++){re+=d[i]*Math.cos(w*i);im-=d[i]*Math.sin(w*i)}res.push({P,pow:re*re+im*im})}
+ const pk=res.filter((r,i)=>i>0&&i<res.length-1&&r.pow>res[i-1].pow&&r.pow>=res[i+1].pow).sort((x,y)=>y.pow-x.pow).slice(0,6);const mx=pk[0]?.pow||1;pk.forEach(p=>p.rel=p.pow/mx);return{n,peaks:pk}}
+function seasonFlag(t){if(!R.sea)return null;const s=R.sea[new Date(t).getUTCMonth()];if(!s||s.n<5)return null;if(s.pos>=0.65)return'شهر صاعد غالباً';if(s.pos<=0.35)return'شهر هابط غالباً';return null}
+function clusters(evs,from,to,opt={}){const e=evs.filter(x=>x.t>=from&&x.t<=to).sort((a,b)=>a.t-b.t);const out=[];let c=null;
+ for(const x of e){if(c&&x.t-c.start<=2*TOL()){c.ev.push(x);c.end=Math.max(c.end,x.t)}else{c={start:x.t,end:x.t,ev:[x]};out.push(c)}}
+ out.forEach(c=>score(c,opt));return out}
+function score(c,opt){const W=S.w,cats=new Set(c.ev.map(e=>e.cat)),anc=new Set(c.ev.map(e=>e.aid).filter(x=>x!=null));let s=0;const parts=[];
+ const add=(k)=>{s+=+W[k]||0;parts.push(WLAB[k])};
+ if(cats.has('gann'))add('gann');if(cats.has('fib'))add('fib');if(cats.has('hist'))add('hist');if(anc.size>=2)add('major');if(cats.has('anniv'))add('anniv');
+ if(!opt.noSeason&&seasonFlag(c.start))add('season');
+ if(c.ev.some(e=>e.long)&&c.ev.some(e=>!e.long))add('mtf');
+ c.score=Math.min(100,s);c.parts=parts;const cnt=new Map();c.ev.forEach(e=>cnt.set(e.t,(cnt.get(e.t)||0)+1));let pk=c.start,pc=0;cnt.forEach((v,t)=>{if(v>pc){pc=v;pk=t}});c.peak=pk;c.peakN=pc;
+ const h=c.ev.filter(e=>e.cat==='hist');c.hint=h.some(e=>e.kind==='L')&&!h.some(e=>e.kind==='H')?'قاع محتمل':h.some(e=>e.kind==='H')&&!h.some(e=>e.kind==='L')?'قمة محتملة':'انعكاس محتمل (قمة أو قاع)'}
+function sonLevels(P){const r=Math.sqrt(P),out=[];for(let a=45;a<=720;a+=45){out.push({a,up:(r+a/180)**2,dn:r-a/180>0?(r-a/180)**2:NaN})}return out}
+
+function backtest(anc){
+ const A=anc.filter(a=>a.idx>=0);if(!auto.length||bars.length<250||!A.length)return null;
+ const ev=[];A.forEach(a=>gannEvents(a,key(a),ev));
+ const from=Math.min(...A.map(a=>a.t))+BAR,to=norm(bars[bars.length-1-S.k].t);
+ const cl=clusters(ev,from,to,{noSeason:true}).filter(c=>c.score>=S.min);
+ const tolB=Math.max(1,S.tol);const pv=auto.map(p=>p.idx);
+ let hit=0;cl.forEach(c=>{const si=idxOf(c.start),ei=idxOf(c.end);const s0=si<0?0:si,e0=ei<0?bars.length-1:ei;c.hit=pv.some(i=>i>=s0-tolB&&i<=e0+tolB);if(c.hit)hit++});
+ const i0=Math.max(0,idxOf(from)),i1=bars.length-1-S.k;let cov=0;const ps=new Set();pv.forEach(i=>{for(let j=i-tolB;j<=i+tolB;j++)ps.add(j)});for(let i=i0;i<=i1;i++)if(ps.has(i))cov++;
+ return{n:cl.length,hit,rate:cl.length?hit/cl.length:0,base:i1>i0?cov/(i1-i0+1):0,recent:cl.slice(-12).reverse()}}
+
+function moon(from,to){const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853*DAY,out=[];let k=Math.floor((from-ref)/syn)-1;
+ for(;;k++){const nm=ref+k*syn;if(nm>to+syn)break;[[0,'قمر جديد','○'],[.25,'التربيع الأول','◐'],[.5,'بدر','●'],[.75,'التربيع الأخير','◑']].forEach(([f,n,s])=>{const t=nm+f*syn;if(t>=from&&t<=to)out.push({t,n,s})})}
+ return out.sort((a,b)=>a.t-b.t)}
+
+/* ---------- numeric engine ---------- */
+const WPDEF={son:15,fib:15,d144:10,sq:10,sym:10,harm:10,hist:10};
+const WPLAB={son:'مربع التسعة',fib:'فيبوناتشي',d144:'تقسيمات 144',sq:'الأعداد المربعة',sym:'التماثل السعري',harm:'النسب التوافقية',hist:'دعم/مقاومة تاريخية'};
+const CATLAB={...WPLAB,round:'رقم مستدير',piv:'نقاط محورية',vp:'توزيع الحجم'};
+const droot=n=>{n=Math.floor(Math.abs(n));return n?1+((n-1)%9):0};
+function atr(n){if(bars.length<n+1)return null;let s=0;for(let i=bars.length-n;i<bars.length;i++){const b=bars[i],pc=bars[i-1].c;s+=Math.max(b.h-b.l,Math.abs(b.h-pc),Math.abs(b.l-pc))}return s/n}
+function dailyAgg(){if(!bars.length)return null;if(!INTRA){let b=bars[bars.length-1];if(String(S.lastSrc||'').startsWith('live')&&b.t+BAR>Date.now()&&bars.length>1)b=bars[bars.length-2];return{t:b.t,h:b.h,l:b.l,c:b.c}}
+ const ld=dayUTC(bars[bars.length-1].t);let d=null;for(let i=bars.length-1;i>=0;i--){const dd=dayUTC(bars[i].t);if(dd===ld)continue;if(d&&dd!==d.t)break;if(!d)d={t:dd,h:-Infinity,l:Infinity,c:bars[i].c};d.h=Math.max(d.h,bars[i].h);d.l=Math.min(d.l,bars[i].l)}return d}
+function unitsTo(a,t){if(S.unit==='cal'||!bars.length)return(t-norm(a.t))/DAY;const last=bars.length-1,lt=norm(bars[last].t);
+ if(t<=lt){const it=idxOf(t);if(a.idx>=0&&it>=0)return it-a.idx;return wkBetween(a.t,t)}
+ let n=a.idx>=0?last-a.idx:wkBetween(a.t,lt),tt=lt,g=0;while(g++<2e5){const nx=stepBars(tt,1);if(nx>t)break;tt=nx;n++}return n}
+function numeric(src){
+ const cur=bars.length?bars[bars.length-1].c:(R.main?R.main.p:null);if(!cur)return null;const N={cur,atr:atr(14)};
+ N.tol=S.ptol>0?S.ptol:(N.atr?N.atr*0.15:cur*0.001);
+ const span=Math.max((N.atr||cur*0.01)*10,cur*0.06);N.lo=cur-span;N.hi=cur+span;
+ const L=[];const add=(p,cat,lab)=>{if(isFinite(p)&&p>N.lo&&p<N.hi)L.push({p,cat,lab})};
+ const P=[...src].sort((a,b)=>b.t-a.t);N.P=P;
+ const refs=[];if(R.main)refs.push(R.main);if(P[0]&&(!R.main||key(P[0])!==key(R.main)))refs.push(P[0]);N.refs=refs;
+ refs.forEach(r=>{const q=Math.sqrt(r.p);for(let a=22.5;a<=1080;a+=22.5){add((q+a/180)**2,'son','مربع التسعة '+a+'° ↑ من '+fmtP(r.p));if(q-a/180>0)add((q-a/180)**2,'son','مربع التسعة '+a+'° ↓ من '+fmtP(r.p))}});
+ if(P.length>=2){const p0=P[0],p1=P[1],d=p0.p-p1.p;N.sw={p0,p1};
+  [.236,.382,.5,.618,.786].forEach(r=>add(p0.p-d*r,'fib','تصحيح '+(r*100).toFixed(1)+'% للموجة الأخيرة'));
+  [1.272,1.618,2,2.618].forEach(r=>add(p1.p+d*r,'fib','امتداد '+(r*100).toFixed(1)+'% للموجة الأخيرة'));
+  [.886,1.13,1.272,1.414,1.618,2,2.24,2.618,3.618].forEach(r=>add(p0.p-d*r,'harm','نسبة توافقية '+r+' من الموجة'));
+  const hi=Math.max(p0.p,p1.p),lo=Math.min(p0.p,p1.p),rg=hi-lo;
+  [[1,16],[1,8],[1,4],[1,3],[3,8],[1,2],[5,8],[2,3],[3,4],[7,8]].forEach(([a,b])=>add(lo+rg*a/b,'d144','تقسيم '+a+'/'+b+' للموجة ('+Math.round(144*a/b)+' من 144)'))}
+ if(P.length>=3){const A=P[2],B=P[1],C=P[0],ab=B.p-A.p;N.abc={A,B,C};
+  [1,1.272,1.618,2,2.618].forEach(r=>add(C.p+ab*r,'fib','امتداد ABC '+(r*100).toFixed(1)+'%'));
+  [.5,.618,.786,1,1.272,1.618,2].forEach(r=>add(C.p+ab*r,'sym','تماثل CD = '+r+' × AB'))}
+ if(bars.length>=50){const v=bars.slice(-Math.min(bars.length,250));const hi=Math.max(...v.map(b=>b.h)),lo=Math.min(...v.map(b=>b.l)),rg=hi-lo;N.mr={hi,lo};for(let k=1;k<16;k++)add(lo+rg*k/16,'d144','تقسيم '+k+'/16 للنطاق الكبير ('+(9*k)+' من 144)')}
+ const q=Math.floor(Math.sqrt(cur));for(let n=q-8;n<=q+9;n++)if(n>0)add(n*n,'sq','مربع كامل '+n+'² = '+n*n);
+ const cb=Math.round(Math.cbrt(cur));for(let n=cb-2;n<=cb+2;n++)add(n**3,'sq','مكعب '+n+'³ = '+n**3);
+ P.slice(0,80).forEach(p=>add(p.p,'hist',(p.type==='H'?'قمة ':'قاع ')+fmtS(p.t)));
+ const r50=Math.round(cur/50)*50;for(let k=-14;k<=14;k++)add(r50+k*50,'round','رقم مستدير '+(r50+k*50));
+ const D=dailyAgg();if(D){const{h,l,c}=D,p=(h+l+c)/3,rg=h-l;N.pp={t:D.t,h,l,c,P:p,R1:2*p-l,S1:2*p-h,R2:p+rg,S2:p-rg,H3:c+rg*1.1/4,H4:c+rg*1.1/2,L3:c-rg*1.1/4,L4:c-rg*1.1/2,H5:h/l*c};N.pp.L5=c-(N.pp.H5-c);
+  ['P','R1','S1','R2','S2','H3','H4','L3','L4'].forEach(k=>add(N.pp[k],'piv','محوري '+k))}
+ if(bars.length>=20){const v=bars.slice(-20).map(b=>b.c),m=v.reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/20);N.z={m,sd,z:sd?(cur-m)/sd:0}}
+ if(R.wy&&R.wy.vp){add(R.wy.vp.poc,'vp','POC');add(R.wy.vp.vah,'vp','VAH');add(R.wy.vp.val,'vp','VAL')}
+ L.sort((a,b)=>a.p-b.p);N.all=L;const Z=[];let z=null;
+ for(const x of L){if(z&&x.p-z.lo<=2*N.tol){z.lv.push(x);z.hi=x.p}else{z={lo:x.p,hi:x.p,lv:[x]};Z.push(z)}}
+ Z.forEach(z=>{const cats=new Set(z.lv.map(l=>l.cat));let s=0;const parts=[];Object.keys(WPDEF).forEach(k=>{if(cats.has(k)){s+=+S.wp[k]||0;parts.push(WPLAB[k])}});z.score=s;z.parts=parts;
+  const sc=z.lv.filter(l=>l.cat!=='round'&&l.cat!=='piv'&&l.cat!=='vp'),use=sc.length?sc:z.lv;z.mid=use.reduce((a,l)=>a+l.p,0)/use.length;z.extra=[...cats].filter(c=>c==='round'||c==='piv'||c==='vp').map(c=>CATLAB[c])});
+ N.zones=Z.filter(z=>z.score>=S.pmin);
+ N.above=N.zones.filter(z=>z.mid>cur).sort((a,b)=>a.mid-b.mid);N.below=N.zones.filter(z=>z.mid<cur).sort((a,b)=>b.mid-a.mid);
+ const r3=(N.atr||cur*.01)*3;N.bestUp=N.above.filter(z=>z.mid-cur<=r3).sort((a,b)=>b.score-a.score)[0];N.bestDn=N.below.filter(z=>cur-z.mid<=r3).sort((a,b)=>b.score-a.score)[0];
+ return N}
+function priceTime(N){if(!N||!R.main)return[];const m=R.main,dir=m.type==='L'?1:-1;
+ return R.win.slice(0,12).map(w=>{const u=unitsTo(m,w.peak),p11=m.p+dir*u*S.scale;const n11=N.zones.find(z=>p11>=z.lo-N.tol&&p11<=z.hi+N.tol);
+  return{w,u,p11,up:N.above[0],dn:N.below[0],bu:N.bestUp,bd:N.bestDn,n11}})}
+const zTxt=z=>z?fmtP(z.mid)+'$'+(z.hi-z.lo>0.005?' (المنطقة '+fmtP(z.lo)+' إلى '+fmtP(z.hi)+')':''):'—';
+const zHtml=z=>'<b class="ltr">'+fmtP(z.mid)+' $</b>'+(z.hi-z.lo>0.005?'<br><span class="note">المنطقة <span class="ltr">'+fmtP(z.lo)+'</span> إلى <span class="ltr">'+fmtP(z.hi)+'</span></span>':'');
+function renderNum(){const N=R.num;
+ setText('rUp',N&&N.above[0]?fmtP(N.above[0].mid)+'$':'—');setText('rUpS',N&&N.above[0]?'الدرجة '+N.above[0].score+' · '+N.above[0].parts.join('، '):'');
+ setText('rDn',N&&N.below[0]?fmtP(N.below[0].mid)+'$':'—');setText('rDnS',N&&N.below[0]?'الدرجة '+N.below[0].score+' · '+N.below[0].parts.join('، '):'');
+ if(!N){$('tPT').innerHTML='';$('tUp').innerHTML='';$('tDn').innerHTML='';$('numStats').innerHTML='';$('tAll').innerHTML='';setText('numLead','اختر نقطة ارتكاز أو ارفع البيانات.');return}
+ $('tPT').innerHTML='<thead><tr><th>متى (أدق نقطة)</th><th class="n">درجة الزمن</th><th>إذا صعد: قمة محتملة عند</th><th>إذا هبط: قاع محتمل عند</th><th>خط جان 1×1</th></tr></thead><tbody>'+
+  (R.pt.length?R.pt.map(r=>{const zc=(a,b)=>a?zHtml(a)+'<br><span class="note">درجة '+a.score+' · '+esc(a.parts.join('، '))+'</span>'+(b&&b!==a?'<br><span class="note">الأقوى خلال 3 ATR: '+esc(fmtP(b.mid))+'$ ('+b.score+')</span>':''):'—';
+   return '<tr><td><b>'+esc(fmtD(r.w.peak))+'</b><br><span class="note">'+esc(r.w.hint)+'</span></td><td class="n"><span class="sc'+(r.w.score>=50?' hi':'')+'">'+r.w.score+'</span></td><td>'+zc(r.up,r.bu)+'</td><td>'+zc(r.dn,r.bd)+'</td><td><span class="ltr">'+fmtP(r.p11)+'$</span><br><span class="note">'+(r.n11?'يلتقي بمنطقة '+esc(fmtP(r.n11.mid))+' (تربيع سعر/زمن)':'لا يلتقي بمنطقة قوية')+'</span></td></tr>'}).join('')
+  :'<tr><td colspan="5">لا نوافذ زمنية فوق الحد خلال الأفق.</td></tr>')+'</tbody>';
+ setText('numLead','السعر الحالي '+fmtP(N.cur)+'$ · ATR(14) = '+(N.atr?fmtP(N.atr):'—')+' · تسامح التجميع ±'+fmtP(N.tol)+'$ · المرجع: '+N.refs.map(r=>(r.type==='H'?'قمة ':'قاع ')+fmtP(r.p)).join(' و')+(N.sw?' · الموجة الأخيرة '+fmtP(N.sw.p1.p)+' ← '+fmtP(N.sw.p0.p):''));
+ const zt=(arr)=>'<thead><tr><th class="n">السعر</th><th class="n">الدرجة</th><th>الأدوات المتوافقة</th><th class="n">المسافة</th></tr></thead><tbody>'+(arr.length?arr.slice(0,8).map(z=>'<tr><td class="n"><b>'+fmtP(z.mid)+'</b>'+(z.hi-z.lo>0.005?'<br><span class="note">'+fmtP(z.lo)+' – '+fmtP(z.hi)+'</span>':'')+'</td><td class="n"><span class="sc'+(z.score>=50?' hi':'')+'">'+z.score+'</span></td><td>'+esc(z.parts.concat(z.extra).join('، '))+'<br><span class="note">'+esc([...new Set(z.lv.map(l=>l.lab))].slice(0,4).join(' | '))+'</span></td><td class="n">'+fmtP(Math.abs(z.mid-N.cur))+'$<br><span class="note">'+(N.atr?(Math.abs(z.mid-N.cur)/N.atr).toFixed(2)+' ATR':'')+'</span></td></tr>').join(''):'<tr><td colspan="4">لا مناطق فوق الحد.</td></tr>')+'</tbody>';
+ $('tUp').innerHTML=zt(N.above);$('tDn').innerHTML=zt(N.below);
+ const st=[['الجذر التربيعي للسعر',Math.sqrt(N.cur).toFixed(4)],['الجذر الرقمي للسعر',droot(N.cur)],['الجذر التكعيبي',Math.cbrt(N.cur).toFixed(4)],['ATR(14)',N.atr?fmtP(N.atr)+'$':'—']];
+ if(N.z)st.push(['Z-Score (20)',N.z.z.toFixed(2)],['المتوسط / σ',fmtP(N.z.m)+' / '+fmtP(N.z.sd)]);
+ if(N.pp)st.push(['النقطة المحورية P',fmtP(N.pp.P)],['R1 / S1',fmtP(N.pp.R1)+' / '+fmtP(N.pp.S1)],['R2 / S2',fmtP(N.pp.R2)+' / '+fmtP(N.pp.S2)],['كاماريلا H3 / L3',fmtP(N.pp.H3)+' / '+fmtP(N.pp.L3)],['كاماريلا H4 / L4',fmtP(N.pp.H4)+' / '+fmtP(N.pp.L4)],['H5 / L5 (H÷L×C)',fmtP(N.pp.H5)+' / '+fmtP(N.pp.L5)]);
+ if(N.abc){const r=Math.abs(N.abc.C.p-N.abc.B.p)/Math.abs(N.abc.B.p-N.abc.A.p);st.push(['نسبة BC ÷ AB',r.toFixed(3)])}
+ $('numStats').innerHTML=st.map(([a,b])=>'<div class="box"><span class="note">'+esc(a)+'</span><b class="ltr" style="display:block;font-size:20px;text-align:right">'+esc(String(b))+'</b></div>').join('');
+ $('tAll').innerHTML='<thead><tr><th class="n">السعر</th><th>الأداة</th><th>التفصيل</th><th class="n">الجذر الرقمي</th></tr></thead><tbody>'+N.all.slice().sort((a,b)=>Math.abs(a.p-N.cur)-Math.abs(b.p-N.cur)).slice(0,150).sort((a,b)=>b.p-a.p).map(l=>'<tr><td class="n">'+fmtP(l.p)+'</td><td>'+esc(CATLAB[l.cat])+'</td><td class="note">'+esc(l.lab)+'</td><td class="n">'+droot(l.p)+'</td></tr>').join('')+'</tbody>';
+}
+
+/* ---------- Wyckoff engine ---------- */
+const WWDEF={ctx:10,rng:10,ev:20,er:15,rv:10,st:10,sos:15,mtf:10};
+const WWLAB={ctx:'الاتجاه السابق والسياق',rng:'جودة النطاق السعري',ev:'أحداث وايكوف',er:'الجهد والنتيجة',rv:'الحجم النسبي',st:'الاختبارات الثانوية',sos:'علامات القوة أو الضعف',mtf:'توافق الأطر الزمنية'};
+const EVN={PS:'دعم أولي',SC:'ذروة بيع',AR:'ارتداد/رد فعل تلقائي',ST:'اختبار ثانوي',Spring:'كسر كاذب للدعم',SOS:'علامة قوة',JAC:'تجاوز قوي للمقاومة',LPS:'آخر نقطة دعم',PSY:'عرض أولي',BC:'ذروة شراء',UT:'اختراق فاشل',UTAD:'اختراق فاشل متأخر',SOW:'علامة ضعف',LPSY:'آخر نقطة عرض'};
+const BULLEV=['PS','SC','Spring','SOS','JAC','LPS'],BEAREV=['PSY','BC','UT','UTAD','SOW','LPSY'];
+let HASVOL=false;
+function wSeries(){const n=bars.length,atrS=new Array(n).fill(NaN),rv=new Array(n).fill(NaN),rs=new Array(n).fill(NaN),clv=new Array(n).fill(.5);
+ let a=null;for(let i=1;i<n;i++){const b=bars[i],pc=bars[i-1].c,tr=Math.max(b.h-b.l,Math.abs(b.h-pc),Math.abs(b.l-pc));a=a==null?tr:(a*13+tr)/14;atrS[i]=a}atrS[0]=atrS[1];
+ let sv=0,ss=0;for(let i=0;i<n;i++){const b=bars[i];clv[i]=b.h>b.l?(b.c-b.l)/(b.h-b.l):.5;
+  if(i>=20){rv[i]=HASVOL&&sv>0?(b.v||0)/(sv/20):NaN;rs[i]=ss>0?(b.h-b.l)/(ss/20):NaN}
+  sv+=b.v||0;ss+=b.h-b.l;if(i>=20){sv-=bars[i-20].v||0;ss-=bars[i-20].h-bars[i-20].l}}
+ return{atrS,rv,rs,clv}}
+const actv=(Q,i)=>HASVOL?Q.rv[i]:Q.rs[i];
+function trendInfo(end,look){const s=Math.max(0,end-look),n=end-s+1;if(n<10)return null;let sx=0,sy=0,sxy=0,sxx=0,syy=0,path=0;
+ for(let i=s;i<=end;i++){const k=i-s,yv=Math.log(bars[i].c);sx+=k;sy+=yv;sxy+=k*yv;sxx+=k*k;syy+=yv*yv;if(i>s)path+=Math.abs(bars[i].c-bars[i-1].c)}
+ const b=(n*sxy-sx*sy)/(n*sxx-sx*sx),r=(n*sxy-sx*sy)/Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy)||1),er=path?Math.abs(bars[end].c-bars[s].c)/path:0,pct=bars[end].c/bars[s].c-1;
+ const P=auto.filter(p=>p.idx>=s&&p.idx<=end).slice(-6);let hh=0,hl=0,lh=0,ll=0;const H=P.filter(p=>p.type==='H'),L=P.filter(p=>p.type==='L');
+ for(let i=1;i<H.length;i++)H[i].p>H[i-1].p?hh++:lh++;for(let i=1;i<L.length;i++)L[i].p>L[i-1].p?hl++:ll++;
+ const dir=er<0.12||Math.abs(r)<0.3?'عرضي':b>0?'صاعد':'هابط';const tot=hh+hl+lh+ll,cons=tot?(dir==='صاعد'?(hh+hl):dir==='هابط'?(lh+ll):Math.min(hh+hl,lh+ll)*2)/tot:0.5;
+ const strength=Math.round(Math.min(40,er/0.5*40)+Math.min(30,r*r*30)+Math.min(30,cons*30));
+ return{dir,pct,er,r2:r*r,hh,hl,lh,ll,strength,look:n}}
+function waves(Q){if(!auto.length)return[];const P=auto.slice(-11);const W=[];
+ const mk=(a,bi,bp,open)=>{let v=0,sp=0;for(let i=a.idx+1;i<=bi;i++){v+=bars[i].v||0;sp+=bars[i].h-bars[i].l}const n=bi-a.idx,d=bp-a.p;return{from:a.t,to:bars[bi].t,dir:d>=0?'صاعدة':'هابطة',up:d>=0,d,n,v,er:HASVOL&&Math.abs(d)>0?v/Math.abs(d):NaN,sp:n?sp/n:0,open}};
+ for(let i=1;i<P.length;i++)W.push(mk(P[i-1],P[i].idx,P[i].p,false));
+ const last=P[P.length-1],li=bars.length-1;if(li>last.idx)W.push(mk(last,li,bars[li].c,true));return W}
+function findRange(Q){const n=bars.length;if(n<80)return null;let best=null;
+ for(let L=S.wmin;L<=Math.min(260,n-40);L+=2){const s=n-L,cl=[];let cross=0;for(let i=s;i<n;i++)cl.push(bars[i].c);const so=[...cl].sort((a,b)=>a-b),p10=so[Math.floor(L*.1)],p90=so[Math.floor(L*.9)],mid=(p10+p90)/2,a=Q.atrS[s];
+  for(let i=1;i<cl.length;i++)if((cl[i-1]-mid)*(cl[i]-mid)<0)cross++;const path=cl.reduce((t,c,i)=>i?t+Math.abs(c-cl[i-1]):0,0),er=path?Math.abs(cl[cl.length-1]-cl[0])/path:1;
+  if((p90-p10)/a<=S.wrm&&cross>=4&&er<0.35)best={s,L,p10,p90,cross}}
+ return best}
+function wyckoff(){
+ if(bars.length<80)return null;HASVOL=bars.filter(b=>b.v>0).length>bars.length*.8;
+ const Q=wSeries(),n=bars.length,li=n-1,A=Q.atrS[li],W={Q,hasVol:HASVOL,atr:A};
+ W.tS=trendInfo(li,20);W.tM=trendInfo(li,60);W.tL=trendInfo(li,250);W.waves=waves(Q);
+ const ups=W.waves.filter(w=>w.up&&!w.open),dns=W.waves.filter(w=>!w.up&&!w.open);
+ const cmp=a=>a.length>=2?{now:a[a.length-1],prev:a[a.length-2]}:null;W.wu=cmp(ups);W.wd=cmp(dns);
+ const R0=findRange(Q);W.range=R0;W.ev=[];const ev=(code,i,p,note)=>W.ev.push({code,i,t:bars[i].t,p,note,rv:Q.rv[i],rs:Q.rs[i],clv:Q.clv[i]});
+ const vtxt=i=>(HASVOL&&isFinite(Q.rv[i])?'حجم ×'+Q.rv[i].toFixed(2)+' · ':'')+(isFinite(Q.rs[i])?'مدى ×'+Q.rs[i].toFixed(2)+' · ':'')+'إغلاق '+Math.round(Q.clv[i]*100)+'%';
+ if(R0){const s=R0.s,L=R0.L,pre=trendInfo(Math.max(1,s-1),60);W.pre=pre;const bull=pre&&pre.dir==='هابط',bear=pre&&pre.dir==='صاعد';
+  const i0=Math.max(1,s-5),i1=s+Math.floor(L*.4);let cx=-1;
+  if(!bear){for(let i=i0;i<=i1;i++)if(cx<0||bars[i].l<bars[cx].l)cx=i}else{for(let i=i0;i<=i1;i++)if(cx<0||bars[i].h>bars[cx].h)cx=i}
+  W.side=bear?'bear':'bull';const B=W.side==='bull';
+  // PS / PSY
+  for(let i=Math.max(1,cx-25);i<cx;i++){const act=actv(Q,i);if(act>=1.5&&(B?Q.clv[i]>=0.45&&bars[i].c<bars[i-1].c+A:Q.clv[i]<=0.55)){ev(B?'PS':'PSY',i,B?bars[i].l:bars[i].h,vtxt(i));break}}
+  ev(B?'SC':'BC',cx,B?bars[cx].l:bars[cx].h,vtxt(cx));
+  let ar=-1;const ae=Math.min(li,cx+Math.max(8,Math.floor(L*.4)));for(let i=cx+1;i<=ae;i++)if(ar<0||(B?bars[i].h>bars[ar].h:bars[i].l<bars[ar].l))ar=i;
+  if(ar>0)ev('AR',ar,B?bars[ar].h:bars[ar].l,vtxt(ar));
+  W.sup=B?bars[cx].l:(ar>0?bars[ar].l:R0.p10);W.res=B?(ar>0?bars[ar].h:R0.p90):bars[cx].h;
+  let st=-1;if(ar>0)for(let i=ar+2;i<=li;i++){const near=B?Math.abs(bars[i].l-W.sup)<=0.6*A:Math.abs(bars[i].h-W.res)<=0.6*A;if(near){st=i;break}}
+  if(st>0){ev('ST',st,B?bars[st].l:bars[st].h,vtxt(st)+(HASVOL&&Q.rv[st]<Q.rv[cx]?' · حجم أقل من الذروة':' · حجم ليس أقل من الذروة'));W.stOk=HASVOL?Q.rv[st]<Q.rv[cx]:Q.rs[st]<Q.rs[cx]}
+  // springs / UTs after ST
+  const from=st>0?st+1:(ar>0?ar+3:cx+5);let spr=-1,ut=-1;
+  for(let i=from;i<=li;i++){const b=bars[i];if(b.l<W.sup-0.05*A&&b.c>W.sup&&spr<0)spr=i;if(b.h>W.res+0.05*A&&b.c<W.res)ut=i}
+  if(spr>0)ev('Spring',spr,bars[spr].l,vtxt(spr)+' · نزل '+fmtP(W.sup-bars[spr].l)+'$ تحت الدعم ورجع');
+  if(ut>0)ev(ut>=s+L*.6&&!B?'UTAD':'UT',ut,bars[ut].h,vtxt(ut)+' · صعد '+fmtP(bars[ut].h-W.res)+'$ فوق المقاومة ورجع');
+  // SOS / SOW
+  const mid=(W.sup+W.res)/2;let sos=-1,sow=-1;
+  for(let i=from;i<=li;i++){const b=bars[i],p=bars[i-1],act=actv(Q,i),wide=Q.rs[i]>=1.3;
+   if(b.c>p.h&&wide&&Q.clv[i]>=0.7&&b.c>mid&&(!HASVOL||act>=1.1))sos=i;
+   if(b.c<p.l&&wide&&Q.clv[i]<=0.3&&b.c<mid&&(!HASVOL||act>=1.1))sow=i}
+  if(sos>0)ev(bars[sos].c>W.res?'JAC':'SOS',sos,bars[sos].c,vtxt(sos));
+  if(sow>0)ev('SOW',sow,bars[sow].c,vtxt(sow));
+  const lp=(i0,type)=>auto.find(p=>p.idx>i0&&p.type===type);
+  if(sos>0){const p=lp(sos,'L');if(p&&p.p>W.sup)ev('LPS',p.idx,p.p,vtxt(p.idx)+(HASVOL&&Q.rv[p.idx]<Q.rv[sos]?' · حجم أقل':''))}
+  if(sow>0){const p=lp(sow,'H');if(p&&p.p<W.res)ev('LPSY',p.idx,p.p,vtxt(p.idx)+(HASVOL&&Q.rv[p.idx]<Q.rv[sow]?' · حجم أقل':''))}
+  W.ev.sort((a,b)=>a.i-b.i);
+  const has=c=>W.ev.some(e=>e.code===c),last=W.ev[W.ev.length-1];
+  const bullE=W.ev.filter(e=>['Spring','SOS','JAC','LPS'].includes(e.code)).length,bearE=W.ev.filter(e=>['UT','UTAD','SOW','LPSY'].includes(e.code)).length;
+  const lastBull=Math.max(-1,...W.ev.filter(e=>['Spring','SOS','JAC','LPS'].includes(e.code)).map(e=>e.i)),lastBear=Math.max(-1,...W.ev.filter(e=>['UT','UTAD','SOW','LPSY'].includes(e.code)).map(e=>e.i));
+  const lt=W.tL?W.tL.dir:'';
+  let dirB=B;if(bullE>bearE||(bullE===bearE&&lastBull>lastBear&&lastBull>0))dirB=true;else if(bearE>bullE||(bearE===bullE&&lastBear>lastBull&&lastBear>0))dirB=false;
+  W.bullish=dirB;
+  W.model=dirB?(B?'تجميع Accumulation':'إعادة تجميع Reaccumulation'):(B?'إعادة تصريف Redistribution':'تصريف Distribution');
+  if(!bullE&&!bearE)W.model=(B?'تجميع':'تصريف')+' محتمل (غير مؤكد)';
+  const c=bars[li].c,out=k=>{let m=0;for(let i=Math.max(0,li-4);i<=li;i++)if(k?bars[i].c>W.res+0.5*A:bars[i].c<W.sup-0.5*A)m++;return m>=3};
+  if(dirB&&out(true)&&(has('SOS')||has('JAC')))W.phase='E';else if(!dirB&&out(false)&&has('SOW'))W.phase='E';
+  else if(dirB&&(has('SOS')||has('JAC')))W.phase='D';else if(!dirB&&has('SOW'))W.phase='D';
+  else if(has('Spring')||has('UT')||has('UTAD'))W.phase='C';else if(st>0&&li-st>=5)W.phase='B';else if(ar>0)W.phase='A';else W.phase='غير محددة';
+  if(out(!dirB))W.fail=dirB?'السعر خرج تحت النطاق عكس التوقع':'السعر خرج فوق النطاق عكس التوقع';
+  W.pos=W.res>W.sup?(c-W.sup)/(W.res-W.sup):.5;W.width=(W.res-W.sup)/A;W.days=L;
+  // score
+  const w=S.ww,sc={};const favDir=dirB?'هابط':'صاعد';
+  sc.ctx=pre&&pre.dir!=='عرضي'?(pre.strength>=50?w.ctx:w.ctx/2):0;
+  sc.rng=R0.cross>=6&&W.width>=2&&W.width<=S.wrm*1.5?w.rng:w.rng/2;
+  const core=[cx>=0,ar>0,st>0,dirB?has('Spring'):(has('UT')||has('UTAD')),dirB?(has('SOS')||has('JAC')):has('SOW'),dirB?has('LPS'):has('LPSY')].filter(Boolean).length;sc.ev=Math.round(w.ev*Math.min(1,core/5));
+  const inR=W.waves.filter(x=>x.from>=bars[s].t);const fav=inR.filter(x=>x.up===dirB),opp=inR.filter(x=>x.up!==dirB);
+  const avg=(a,f)=>a.length?a.reduce((t,x)=>t+f(x),0)/a.length:NaN;W.erFav=avg(fav,x=>Math.abs(x.d));W.erOpp=avg(opp,x=>Math.abs(x.d));W.vFav=avg(fav,x=>x.v/Math.max(1,x.n));W.vOpp=avg(opp,x=>x.v/Math.max(1,x.n));
+  sc.er=isFinite(W.erFav)&&isFinite(W.erOpp)?(W.erFav>W.erOpp&&(!HASVOL||W.vFav>=W.vOpp)?w.er:W.erFav>W.erOpp||(HASVOL&&W.vFav>W.vOpp)?w.er/2:0):0;
+  const cr=actv(Q,cx);sc.rv=cr>=1.8?w.rv:cr>=1.3?w.rv/2:0;
+  sc.st=st>0?(W.stOk?w.st:w.st/2):0;
+  const se=W.ev.find(e=>dirB?['SOS','JAC'].includes(e.code):e.code==='SOW');sc.sos=se?(se.rs>=1.5?w.sos:w.sos*2/3):0;
+  sc.mtf=W.tL&&W.tL.dir!=='عرضي'?((W.tL.dir==='صاعد')===dirB?w.mtf:0):w.mtf/2;
+  W.sc=sc;W.score=Math.round(Object.values(sc).reduce((a,b)=>a+b,0));
+ }else{W.model='لا يوجد نطاق تداول واضح (السوق في اتجاه)';W.phase='غير محددة';W.score=null;
+  // climax scan in trend mode
+  for(let i=Math.max(21,li-60);i<=li;i++){const act=actv(Q,i);if(act>=2&&Q.rs[i]>=1.5){const dn=bars[i].c<bars[i-1].c;ev(dn?'SC':'BC',i,dn?bars[i].l:bars[i].h,vtxt(i)+' · نشاط ذروي محتمل')}}
+  W.bullish=W.tM&&W.tM.dir==='صاعد'}
+ W.label=W.score==null?'—':W.score>=90?'توافق مرتفع جداً':W.score>=75?'توافق قوي':W.score>=60?'أدلة متوسطة':W.score>=40?'أدلة محدودة':'أدلة ضعيفة';
+ // VSA last bars
+ W.vsa=[];for(let i=Math.max(21,li-14);i<=li;i++){const b=bars[i],p=bars[i-1],act=actv(Q,i),rs=Q.rs[i],cl=Q.clv[i],upb=b.c>=p.c,r=[];
+  const hiA=act>=1.5,loA=HASVOL?Q.rv[i]<0.8:rs<0.7;
+  if(hiA&&rs<0.8)r.push('امتصاص محتمل: نشاط عالٍ ونتيجة صغيرة');
+  if(!upb&&hiA&&cl>=0.5)r.push('حجم إيقاف محتمل (Stopping Volume)');
+  if(upb&&hiA&&cl<=0.35)r.push('عرض يمتص الطلب محتمل');
+  if(hiA&&rs>=1.5)r.push(upb?'نشاط ذروي صاعد':'نشاط ذروي هابط');
+  if(upb&&rs<0.8&&loA&&cl<0.6)r.push('غياب طلب (No Demand)');
+  if(!upb&&rs<0.8&&loA&&cl>0.4)r.push('غياب عرض (No Supply)');
+  if(b.h>Math.max(...bars.slice(i-10,i).map(x=>x.h))&&cl<0.3)r.push('Upthrust: اختراق قمة وإغلاق ضعيف');
+  if(b.l<Math.min(...bars.slice(i-10,i).map(x=>x.l))&&cl>0.7)r.push('Shakeout: كسر قاع وإغلاق قوي');
+  if(upb&&rs>=1.3&&cl>=0.7&&!hiA)r.push('صعود واسع بإغلاق قوي');if(!upb&&rs>=1.3&&cl<=0.3&&!hiA)r.push('هبوط واسع بإغلاق ضعيف');
+  W.vsa.push({i,t:b.t,rs,rv:Q.rv[i],cl,txt:r.length?r.join('، '):'—'})}
+ W.vsa.reverse();
+ // volume profile
+ const vs=R0?R0.s:Math.max(0,n-250),vb=bars.slice(vs);let vlo=Math.min(...vb.map(b=>b.l)),vhi=Math.max(...vb.map(b=>b.h));const NB=60,bw=(vhi-vlo)/NB||1,prof=new Array(NB).fill(0);
+ vb.forEach(b=>{const w=HASVOL?(b.v||0):1,a=Math.max(0,Math.floor((b.l-vlo)/bw)),z=Math.min(NB-1,Math.floor((b.h-vlo)/bw)),k=z-a+1;for(let j=a;j<=z;j++)prof[j]+=w/k});
+ const tot=prof.reduce((a,b)=>a+b,0);let poc=0;prof.forEach((v,i)=>{if(v>prof[poc])poc=i});let a=poc,z=poc,acc=prof[poc];
+ while(acc<tot*.7&&(a>0||z<NB-1)){const da=a>0?prof[a-1]:-1,dz=z<NB-1?prof[z+1]:-1;if(dz>=da){z++;acc+=prof[z]}else{a--;acc+=prof[a]}}
+ const sm=prof.map((v,i)=>(prof[i-1]??v)/4+v/2+(prof[i+1]??v)/4);const hv=[],lv=[];for(let i=2;i<NB-2;i++){if(sm[i]>sm[i-1]&&sm[i]>=sm[i+1])hv.push(i);if(sm[i]<sm[i-1]&&sm[i]<=sm[i+1])lv.push(i)}
+ const px=i=>vlo+(i+.5)*bw;W.vp={from:bars[vs].t,prof,lo:vlo,bw,poc:px(poc),vah:vlo+(z+1)*bw,val:vlo+a*bw,hvn:hv.sort((x,y)=>sm[y]-sm[x]).slice(0,3).map(px),lvn:lv.sort((x,y)=>sm[x]-sm[y]).slice(0,3).map(px),max:Math.max(...prof)};
+ // event study (no look-ahead)
+ const st2={Spring:[],UT:[],SOS:[],SOW:[]},lastE={};
+ for(let i=60;i<n-10;i++){let sup=Infinity,res=-Infinity;for(let j=i-40;j<=i-3;j++){sup=Math.min(sup,bars[j].l);res=Math.max(res,bars[j].h)}const b=bars[i],a=Q.atrS[i];if((res-sup)/a>S.wrm*1.5)continue;
+  const fw=(bars[i+10].c-b.c)/b.c,add=(k,ok)=>{if(lastE[k]!=null&&i-lastE[k]<5)return;lastE[k]=i;st2[k].push({fw,ok})};
+  if(b.l<sup&&b.c>sup&&Q.clv[i]>0.5)add('Spring',fw>0);if(b.h>res&&b.c<res&&Q.clv[i]<0.5)add('UT',fw<0);
+  if(b.c>res&&Q.rs[i]>=1.3&&Q.clv[i]>=0.7&&(!HASVOL||Q.rv[i]>=1.1))add('SOS',fw>0);if(b.c<sup&&Q.rs[i]>=1.3&&Q.clv[i]<=0.3&&(!HASVOL||Q.rv[i]>=1.1))add('SOW',fw<0)}
+ W.study=Object.entries(st2).map(([k,a])=>({k,n:a.length,ok:a.length?a.filter(x=>x.ok).length/a.length:0,avg:a.length?a.reduce((t,x)=>t+x.fw,0)/a.length:0}));
+ // evidence
+ const P=[],Ng=[],C=[];const dirB=W.bullish;
+ if(W.pre)(W.pre.dir!=='عرضي'?P:C).push('الاتجاه قبل النطاق '+W.pre.dir+' بقوة '+W.pre.strength+'/100 (يتوافق مع '+W.model.replace(/ [A-Za-z(].*$/,'')+')');
+ W.ev.forEach(e=>{const bullE=BULLEV.includes(e.code)||(e.code==='AR'&&W.side==='bull'),bearE=BEAREV.includes(e.code)||(e.code==='AR'&&W.side==='bear');if(e.code==='ST'){(W.stOk?P:C).push('اختبار ثانوي '+(W.stOk?'بنشاط أقل من الذروة':'بنشاط غير أقل من الذروة'));return}
+  ((bullE&&dirB)||(bearE&&!dirB)?P:Ng).push(e.code+' ('+EVN[e.code]+') '+fmtS(e.t))});
+ if(W.wu&&W.wd){const ul=Math.abs(W.wu.now.d),dl=Math.abs(W.wd.now.d);(ul>dl?(dirB?P:Ng):(dirB?Ng:P)).push('آخر موجة صاعدة '+fmtP(ul)+'$ مقابل آخر هابطة '+fmtP(dl)+'$')}
+ if(HASVOL&&isFinite(W.vFav)&&isFinite(W.vOpp))(W.vFav>=W.vOpp?P:Ng).push('متوسط النشاط في موجات الاتجاه المتوقع '+(W.vFav>=W.vOpp?'أعلى':'أقل')+' من الموجات المعاكسة');
+ if(W.fail)Ng.push(W.fail);
+ if(W.tL&&W.tL.dir!=='عرضي'&&(W.tL.dir==='صاعد')!==dirB)C.push('الاتجاه الطويل (250 شمعة) '+W.tL.dir+' ويعارض السيناريو');
+ if(!HASVOL)C.push('لا يوجد عمود حجم في البيانات؛ استُخدم مدى الشمعة بدل الحجم');
+ W.P=P;W.N=Ng;W.C=C;
+ return W}
+function wyIntegration(W){const now=lastT(),N=R.num,out={};
+ const w=R.win.find(c=>c.end>=now-TOL());out.time=w?(w.start<=now?'السعر داخل نافذة زمنية الآن (درجة '+w.score+')':'أقرب نافذة '+fmtD(w.peak)+' بعد '+Math.round((w.peak-now)/DAY)+' يوم (درجة '+w.score+')'):'لا نافذة قريبة';
+ if(N){const z=[...N.zones].sort((a,b)=>Math.abs(a.mid-N.cur)-Math.abs(b.mid-N.cur))[0];out.price=z?('أقرب منطقة رقمية '+fmtP(z.mid)+'$ (درجة '+z.score+') على بعد '+(N.atr?(Math.abs(z.mid-N.cur)/N.atr).toFixed(2)+' ATR':fmtP(Math.abs(z.mid-N.cur))+'$')):'—';out.inZone=!!(z&&N.atr&&Math.abs(z.mid-N.cur)<=N.atr)}
+ out.inWin=!!(w&&w.start<=now+TOL());return out}
+function renderWy(){const W=R.wy,el=$('wyBody');
+ setText('rWy',W?(W.range?W.model.split(' ')[0]+' · المرحلة '+W.phase:'اتجاه '+(W.tM?W.tM.dir:'—')):'—');setText('rWyS',W?(W.score!=null?'الدرجة '+W.score+' · '+W.label:'لا يوجد نطاق تداول · القوة '+(W.tM?W.tM.strength:'—')+'/100'):'تحتاج 80 شمعة');
+ if(!W){el.innerHTML='<div class="box">يحتاج تحليل وايكوف 80 شمعة على الأقل من البيانات، ويفضّل أن تحتوي على عمود الحجم Volume.</div>';return}
+ const tr=(t,nm)=>t?'<div class="box"><span class="note">'+nm+' ('+t.look+' شمعة)</span><b style="display:block;font-size:22px;color:'+(t.dir==='صاعد'?'var(--up)':t.dir==='هابط'?'var(--dn)':'var(--ink)')+'">'+t.dir+'</b><div class="meter" style="margin:6px 0"><i style="width:'+t.strength+'%"></i></div><span class="note">القوة '+t.strength+'/100 · التغير '+pct(t.pct)+' · الكفاءة '+t.er.toFixed(2)+' · قمم أعلى '+t.hh+' / أدنى '+t.lh+' · قيعان أعلى '+t.hl+' / أدنى '+t.ll+'</span></div>':'';
+ const I=wyIntegration(W);R.wyI=I;
+ const mom=(c,nm)=>c?'<tr><td>'+nm+'</td><td class="n">'+fmtP(Math.abs(c.prev.d))+' ← '+fmtP(Math.abs(c.now.d))+'</td><td class="n">'+c.prev.n+' ← '+c.now.n+'</td><td>'+(Math.abs(c.now.d)<Math.abs(c.prev.d)*0.8?'تباطؤ':Math.abs(c.now.d)>Math.abs(c.prev.d)*1.2?'تسارع':'مشابهة')+(HASVOL&&c.prev.v?' · الجهد '+(c.now.v/Math.max(1,c.now.n)>c.prev.v/Math.max(1,c.prev.n)?'أعلى':'أقل'):'')+'</td></tr>':'';
+ let h='<div class="grid">'+tr(W.tS,'الاتجاه القصير')+tr(W.tM,'الاتجاه المتوسط')+tr(W.tL,'الاتجاه الطويل')+'</div>';
+ h+='<h3 style="margin-top:20px">قوة الحركة: مقارنة آخر موجتين</h3><div class="scroll"><table><thead><tr><th>الموجات</th><th class="n">الحجم السعري $</th><th class="n">المدة</th><th>القراءة</th></tr></thead><tbody>'+mom(W.wu,'الصاعدة')+mom(W.wd,'الهابطة')+'</tbody></table></div>';
+ h+='<div class="grid" style="margin-top:20px"><div class="box"><span class="note">نموذج وايكوف</span><b style="display:block;font-size:20px">'+esc(W.model)+'</b></div><div class="box"><span class="note">المرحلة المرجحة</span><b style="display:block;font-size:20px">'+esc(W.phase)+'</b></div><div class="box"><span class="note">درجة توافق وايكوف</span><b style="display:block;font-size:20px">'+(W.score!=null?W.score+' / 100':'—')+'</b><span class="note">'+esc(W.label)+'</span></div><div class="box"><span class="note">الحجم</span><b style="display:block;font-size:20px">'+(HASVOL?'متوفر':'غير متوفر')+'</b><span class="note">'+(HASVOL?'حجم المصدر (غالباً Tick Volume في MT5)':'استُخدم مدى الشمعة')+'</span></div></div>';
+ if(W.range){h+='<h3 style="margin-top:20px">نطاق التداول</h3><div class="scroll"><table><tbody><tr><td>البداية</td><td class="n">'+esc(fmtD(bars[W.range.s].t))+' · '+W.days+' شمعة</td></tr><tr><td>المقاومة (أعلى النطاق)</td><td class="n">'+fmtP(W.res)+'</td></tr><tr><td>الدعم (أدنى النطاق)</td><td class="n">'+fmtP(W.sup)+'</td></tr><tr><td>الاتساع</td><td class="n">'+fmtP(W.res-W.sup)+'$ · '+W.width.toFixed(1)+' ATR</td></tr><tr><td>عبور المنتصف</td><td class="n">'+W.range.cross+' مرة</td></tr><tr><td>موقع السعر داخله</td><td class="n">'+Math.round(W.pos*100)+'%</td></tr><tr><td>الاتجاه قبل النطاق</td><td class="n">'+(W.pre?W.pre.dir+' ('+W.pre.strength+'/100)':'—')+'</td></tr></tbody></table></div>'}
+ h+='<h3 style="margin-top:20px">الأحداث المكتشفة</h3><div class="scroll"><table class="stack"><thead><tr><th>الحدث</th><th>التاريخ</th><th class="n">السعر</th><th>التفاصيل</th></tr></thead><tbody>'+(W.ev.length?W.ev.map(e=>'<tr><td><b>'+e.code+'</b><br><span class="note">'+EVN[e.code]+'</span></td><td>'+esc(fmtD(e.t))+'</td><td class="n">'+fmtP(e.p)+'</td><td class="note">'+esc(e.note)+'</td></tr>').join(''):'<tr><td colspan="4">لا أحداث مكتملة الشروط.</td></tr>')+'</tbody></table></div>';
+ const li=(a)=>a.length?'<ul style="margin:6px 0;padding-inline-start:20px">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="note">لا يوجد</p>';
+ h+='<div class="grid" style="margin-top:20px"><div class="box"><b style="color:var(--up)">أدلة مؤيدة</b>'+li(W.P)+'</div><div class="box"><b style="color:var(--dn)">أدلة معارضة</b>'+li(W.N)+'</div><div class="box"><b>أدلة متعارضة وتنبيهات</b>'+li(W.C)+'</div></div>';
+ if(W.range){const su=fmtP(W.sup),re=fmtP(W.res),spr=W.ev.find(e=>e.code==='Spring'),utd=W.ev.find(e=>e.code==='UT'||e.code==='UTAD');
+  h+='<div class="grid" style="margin-top:14px"><div class="box"><b>السيناريو الصاعد</b><p class="note">التأكيد: إغلاق فوق '+re+' بشمعة واسعة (SOS/JAC) ثم تراجع يثبت فوقه (BUEC/LPS).<br>الإبطال: إغلاق تحت '+(spr?fmtP(spr.p):su)+'.</p></div><div class="box"><b>السيناريو الهابط</b><p class="note">التأكيد: إغلاق تحت '+su+' بشمعة واسعة (SOW) ثم ارتداد ضعيف يفشل تحته (LPSY).<br>الإبطال: إغلاق فوق '+(utd?fmtP(utd.p):re)+'.</p></div><div class="box"><b>السيناريو العرضي</b><p class="note">استمرار التداول بين '+su+' و'+re+' دون إغلاق واضح خارجه؛ المرحلة B مستمرة.</p></div></div>';
+  h+='<h3 style="margin-top:20px">تفصيل الدرجة</h3>'+Object.keys(WWDEF).map(k=>'<div style="display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;align-items:center;margin:6px 0"><div><span class="note">'+WWLAB[k]+'</span><div class="meter"><i style="width:'+(S.ww[k]?Math.round((W.sc[k]||0)/S.ww[k]*100):0)+'%"></i></div></div><b class="n" style="text-align:end">'+Math.round(W.sc[k]||0)+'/'+S.ww[k]+'</b></div>').join('')}
+ h+='<h3 style="margin-top:20px">التوافق مع جان</h3><div class="box"><p style="margin:0">الزمني: '+esc(I.time)+'<br>الرقمي: '+esc(I.price||'—')+'<br><b>'+(I.inWin&&I.inZone?'السعر في نافذة زمنية وعند منطقة رقمية الآن: راقب سلوك وايكوف (Spring أو UT، SOS أو SOW) لتأكيد الانعكاس.':I.inZone?'السعر عند منطقة رقمية لكن خارج النافذة الزمنية.':I.inWin?'السعر داخل نافذة زمنية لكن بعيد عن المناطق الرقمية.':'لا يوجد توافق زمني ورقمي حالياً.')+'</b></p></div>';
+ h+='<h3 style="margin-top:20px">موجات الجهد والنتيجة (Weis)</h3><div class="scroll"><table class="stack"><thead><tr><th>الموجة</th><th>من</th><th class="n">التغير $</th><th class="n">الشموع</th><th class="n">مجموع الحجم</th><th class="n">الحجم لكل دولار</th></tr></thead><tbody>'+W.waves.slice().reverse().map(x=>'<tr><td style="color:'+(x.up?'var(--up)':'var(--dn)')+'">'+x.dir+(x.open?' (جارية)':'')+'</td><td>'+esc(fmtS(x.from))+'</td><td class="n">'+fmtP(x.d)+'</td><td class="n">'+x.n+'</td><td class="n">'+(HASVOL?Math.round(x.v).toLocaleString('en-US'):'—')+'</td><td class="n">'+(isFinite(x.er)?x.er.toFixed(1):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="note">الحجم لكل دولار المرتفع = جهد كبير مقابل نتيجة صغيرة (امتصاص محتمل).</p>';
+ h+='<h3 style="margin-top:20px">قراءة الحجم ومدى الشمعة VSA: آخر 15 شمعة</h3><div class="scroll"><table class="stack"><thead><tr><th>الشمعة</th><th class="n">المدى النسبي</th><th class="n">الحجم النسبي</th><th class="n">مكان الإغلاق</th><th>القراءة</th></tr></thead><tbody>'+W.vsa.map(v=>'<tr><td>'+esc(fmtS(v.t))+'</td><td class="n">'+(isFinite(v.rs)?'×'+v.rs.toFixed(2):'—')+'</td><td class="n">'+(isFinite(v.rv)?'×'+v.rv.toFixed(2):'—')+'</td><td class="n">'+Math.round(v.cl*100)+'%</td><td>'+esc(v.txt)+'</td></tr>').join('')+'</tbody></table></div>';
+ const vp=W.vp;h+='<h3 style="margin-top:20px">توزيع الحجم حسب السعر</h3><div class="grid"><div class="box"><span class="note">POC</span><b style="display:block;font-size:20px">'+fmtP(vp.poc)+'</b></div><div class="box"><span class="note">VAH / VAL</span><b style="display:block;font-size:20px">'+fmtP(vp.vah)+' / '+fmtP(vp.val)+'</b></div><div class="box"><span class="note">HVN</span><b style="display:block">'+vp.hvn.map(fmtP).join(' · ')+'</b></div><div class="box"><span class="note">LVN</span><b style="display:block">'+vp.lvn.map(fmtP).join(' · ')+'</b></div></div><p class="note">من '+esc(fmtD(vp.from))+(W.range?' (بداية النطاق)':'')+(HASVOL?'':'؛ بدون حجم: التوزيع حسب الزمن المقضي عند كل سعر')+'.</p>';
+ h+='<h3 style="margin-top:20px">اختبار تاريخي للأحداث (بدون معلومات مستقبلية)</h3><div class="scroll"><table><thead><tr><th>الحدث</th><th class="n">عدد المرات</th><th class="n">نجح بعد 10 شموع</th><th class="n">متوسط الحركة</th></tr></thead><tbody>'+W.study.map(s=>'<tr><td>'+s.k+'</td><td class="n">'+s.n+'</td><td class="n">'+(s.n?(s.ok*100).toFixed(0)+'%':'—')+'</td><td class="n">'+(s.n?pct(s.avg):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="note">كل حدث يُحسب لحظة ظهوره من آخر 40 شمعة قبله فقط. النجاح = تحرك السعر بالاتجاه المتوقع بعد 10 شموع، بدون تكاليف تداول.</p>';
+ el.innerHTML=h}
+function wyReport(){const W=R.wy;if(!W)return['تحليل وايكوف: يحتاج بيانات (80 شمعة على الأقل).'];const I=R.wyI||{};
+ return['','تقرير وايكوف','اسم السوق: XAUUSD','التاريخ: '+fmtD(lastT()),'الإطار الزمني: '+(INTRA?Math.round(BAR/6e4)+' دقيقة':'يومي'),'الاتجاه السابق: '+(W.pre?W.pre.dir+' ('+W.pre.strength+'/100)':'—'),
+ 'حالة السوق: قصير '+(W.tS?W.tS.dir:'—')+' · متوسط '+(W.tM?W.tM.dir:'—')+' · طويل '+(W.tL?W.tL.dir:'—'),'نموذج وايكوف: '+W.model,'المرحلة: '+W.phase,
+ 'الأحداث المكتشفة: '+(W.ev.length?W.ev.map(e=>e.code+' '+fmtS(e.t)+' @ '+fmtP(e.p)).join(' | '):'—'),
+ 'تحليل الحجم: '+(W.vsa[0]?'آخر شمعة مدى ×'+(isFinite(W.vsa[0].rs)?W.vsa[0].rs.toFixed(2):'—')+' · حجم ×'+(isFinite(W.vsa[0].rv)?W.vsa[0].rv.toFixed(2):'—')+' · إغلاق '+Math.round(W.vsa[0].cl*100)+'% · '+W.vsa[0].txt:'—'),
+ 'الأدلة الإيجابية: '+(W.P.join('؛ ')||'—'),'الأدلة السلبية: '+(W.N.join('؛ ')||'—'),'الأدلة المتعارضة: '+(W.C.join('؛ ')||'—'),
+ 'السيناريو الصاعد: '+(W.range?'إغلاق فوق '+fmtP(W.res)+' بـ SOS ثم LPS':'—'),'السيناريو الهابط: '+(W.range?'إغلاق تحت '+fmtP(W.sup)+' بـ SOW ثم LPSY':'—'),
+ 'درجة توافق وايكوف: '+(W.score!=null?W.score+'/100 ('+W.label+')':'—'),'توافقه مع التحليل الزمني لجان: '+(I.time||'—'),'توافقه مع التحليل الرقمي لجان: '+(I.price||'—'),'النتيجة النهائية: '];}
+
+/* ---------- compute ---------- */
+function compute(){
+ setBar();R={};
+ buildPivots();
+ const anc=anchorsSel();R={anc,main:anc[0]||null,atKey:R.atKey};
+ R.sea=seasonal();
+ const src=auto.length>=6?auto:allP;
+ R.hL=histStats(src,'L');R.hH=histStats(src,'H');R.legs=legStats(src);
+ R.fou=fourier();
+ const ev=[];anc.forEach(a=>gannEvents(a,key(a),ev));
+ const now=lastT(),end=now+S.hor*DAY;
+ [['L',R.hL],['H',R.hH]].forEach(([k,h])=>{if(!h)return;let t,m=1;do{t=project(h.last,h.mean*m);m++}while(t<now-TOL()&&m<50);
+  ev.push({t,cat:'hist',kind:k,lab:(k==='L'?'دورة قاع إلى قاع ':'دورة قمة إلى قمة ')+Math.round(h.mean)+' '+uName()+(m>2?' (×'+(m-1)+')':''),aid:null,long:toDays(h.mean)>=90});
+  h.next=t;h.lo=project(h.last,h.mean*(m-1)-h.sd);h.hi=project(h.last,h.mean*(m-1)+h.sd)});
+ if(R.fou&&R.fou.peaks.length){const lastL=[...src].filter(p=>p.type==='L'&&p.idx>=0).sort((a,b)=>b.t-a.t)[0];
+  if(lastL)R.fou.peaks.slice(0,2).forEach(p=>{let m=1,t;const sv=S.unit;S.unit='bars';do{t=project(lastL,p.P*m);m++}while(t<now&&m<50);S.unit=sv;p.next=t;
+   ev.push({t,cat:'hist',kind:'L',lab:'فورييه '+p.P+' شمعة',aid:null,long:p.P*dPB()>=90})})}
+ const L2=[...src].sort((a,b)=>b.t-a.t);
+ if(L2.length>=2&&L2[0].type!==L2[1].type){const B=L2[0],A=L2[1],rng=Math.abs(B.p-A.p),u=rng/S.scale;R.sq={A,B,rng,u,t:project(B,u),tu:units(A,B)};
+  ev.push({t:R.sq.t,cat:'gann',lab:'تربيع مدى '+fmtP(rng)+'$',aid:key(B),long:toDays(u)>=90})}else R.sq=null;
+ R.ev=ev;
+ R.win=clusters(ev,now-TOL(),end).filter(c=>c.score>=S.min);
+ R.past=bars.length?clusters(ev,bars.length>S.view?bars[bars.length-S.view].t:bars[0].t,now-TOL()-BAR).filter(c=>c.score>=S.min):[];
+ R.bt=backtest(anc);
+ R.moon=moon(now,end);
+ R.wy=wyckoff();
+ R.num=numeric(src);R.pt=priceTime(R.num);
+ render();save();
+}
+
+/* ---------- render ---------- */
+function setText(id,v){$(id).textContent=v}
+function render(){
+ const now=lastT();
+ $('emptyMsg').hidden=!!bars.length;
+ if(bars.length){const b=bars[bars.length-1];setText('rPrice',fmtP(b.c)+'$');setText('rDate','بتاريخ '+fmtD(b.t)+' · '+bars.length+' شمعة')}else{setText('rPrice','—');setText('rDate','لا توجد بيانات بعد')}
+ const nx=R.win.find(c=>c.score>=Math.max(S.min,50))||R.win[0],best=[...R.win].sort((a,b)=>b.score-a.score)[0];
+ setText('rNext',nx?fmtS(nx.peak):'—');setText('rNextS',nx?'الدرجة '+nx.score+' / 100 · '+nx.hint+(nx.end>nx.start?' · المدى '+fmtS(nx.start)+' – '+fmtS(nx.end):''):'لا نوافذ فوق الحد');
+ setText('rBest',best?fmtS(best.peak):'—');setText('rBestS',best?'الدرجة '+best.score+' · '+best.parts.length+' أدلة':'');
+ setText('rAnc',R.main?fmtP(R.main.p)+'$':'—');setText('rAncS',R.main?(R.main.type==='H'?'قمة ':'قاع ')+fmtD(R.main.t):'اختر نقطة ارتكاز');
+ // windows table
+ $('tWin').innerHTML='<thead><tr><th>النافذة</th><th class="n">الدرجة</th><th>القراءة</th><th>الأدلة المتوافقة</th><th>الدورات</th></tr></thead><tbody>'+
+  (R.win.length?R.win.map(c=>{const labs=[...new Set(c.ev.map(e=>e.lab))];const sf=seasonFlag(c.start);
+   return '<tr><td><b>'+esc(fmtD(c.peak))+'</b><br><span class="note">أدق نقطة: '+c.peakN+' دورات بنفس '+(INTRA?'الشمعة':'اليوم')+'</span>'+(c.end>c.start?'<br>المدى '+esc(fmtS(c.start))+' – '+esc(fmtS(c.end)):'')+'<br><span class="note">'+(c.start<=now?'جارية الآن':'بعد '+Math.round((c.start-now)/DAY)+' يوم')+'</span></td><td class="n"><span class="sc'+(c.score>=50?' hi':'')+'">'+c.score+'</span><div class="meter" style="margin-top:6px"><i style="width:'+c.score+'%"></i></div></td><td>'+esc(c.hint)+(sf?'<br><span class="note">'+esc(sf)+'</span>':'')+'</td><td>'+esc(c.parts.join('، '))+'</td><td class="note">'+esc(labs.slice(0,6).join(' | '))+(labs.length>6?' …+'+(labs.length-6):'')+'</td></tr>'}).join('')
+  :'<tr><td colspan="5">لا توجد نوافذ بدرجة '+S.min+' أو أكثر خلال '+S.hor+' يوماً. خفّض أدنى درجة أو أضف نقاط ارتكاز.</td></tr>')+'</tbody>';
+ // SoN
+ if(R.main){const L=sonLevels(R.main.p);$('tSon').innerHTML='<thead><tr><th>الزاوية</th><th class="n">مقاومة ↑</th><th class="n">دعم ↓</th></tr></thead><tbody>'+L.map(l=>'<tr><td>'+l.a+'°'+(l.a%360===0?' (دورة كاملة)':l.a%180===0?' (نصف دورة)':l.a%90===0?' (ربع)':'')+'</td><td class="n">'+fmtP(l.up)+'</td><td class="n">'+(isNaN(l.dn)?'—':fmtP(l.dn))+'</td></tr>').join('')+'</tbody>';
+  setText('ancLine','من '+(R.main.type==='H'?'القمة':'القاع')+' '+fmtD(R.main.t)+' عند '+fmtP(R.main.p)+'$، العد ب'+(uName()==='يوم'?'الأيام التقويمية':'الشموع')+'.');
+  const rows=[...[30,45,60,90,120,144,180,225,270,360].map(n=>['جان',n]),...[13,21,34,55,89,144,233].map(n=>['فيبوناتشي',n])];
+  $('tGann').innerHTML='<thead><tr><th>النوع</th><th class="n">العدد</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>'+rows.map(([k,n])=>{const t=project(R.main,n);return '<tr><td>'+k+'</td><td class="n">'+n+'</td><td>'+esc(fmtD(t))+'</td><td class="note">'+(t<now?'مضى':'بعد '+Math.round((t-now)/DAY)+' يوم')+'</td></tr>'}).join('')+'</tbody>'}
+ else{$('tSon').innerHTML='';$('tGann').innerHTML='';setText('ancLine','اختر نقطة ارتكاز من قسم البيانات.')}
+ // cycles
+ const cy=(h,nm)=>h?'<div class="box" style="margin-bottom:12px"><b>'+nm+'</b><table style="margin-top:6px"><tbody>'+
+  '<tr><td>المتوسط</td><td class="n">'+h.mean.toFixed(1)+' '+uName()+'</td></tr><tr><td>الانحراف المعياري σ</td><td class="n">'+h.sd.toFixed(1)+'</td></tr><tr><td>أقصر / أطول</td><td class="n">'+r1(h.min)+' / '+r1(h.max)+'</td></tr><tr><td>الانتظام</td><td class="n">'+(h.mean?Math.max(0,100-h.sd/h.mean*100).toFixed(0):0)+'%</td></tr>'+
+  '<tr><td>آخر نقطة</td><td class="n">'+esc(fmtD(h.last.t))+'</td></tr><tr><td>النافذة القادمة</td><td class="n">'+esc(fmtS(h.lo))+' – '+esc(fmtS(h.hi))+'</td></tr><tr><td>المركز</td><td class="n"><b>'+esc(fmtD(h.next))+'</b></td></tr></tbody></table><div class="note ltr">'+h.iv.map(r1).join(' · ')+'</div></div>':'<div class="box" style="margin-bottom:12px">'+nm+': تحتاج 3 نقاط على الأقل.</div>';
+ const lg=R.legs;$('cyc').innerHTML=cy(R.hL,'من قاع إلى قاع')+cy(R.hH,'من قمة إلى قمة')+
+  '<div class="box"><b>متوسط موجات الصعود والهبوط</b><table style="margin-top:6px"><tbody><tr><td>الصعود</td><td class="n">'+(isNaN(lg.upD)?'—':lg.upD.toFixed(1)+' '+uName()+' · '+pct(lg.upC))+'</td></tr><tr><td>الهبوط</td><td class="n">'+(isNaN(lg.dnD)?'—':lg.dnD.toFixed(1)+' '+uName()+' · '+pct(lg.dnC))+'</td></tr></tbody></table><div class="note">المصدر: '+(auto.length>=6?'القمم والقيعان المكتشفة آلياً من البيانات':'النقاط التاريخية واليدوية فقط')+'</div></div>';
+ $('sq').innerHTML=R.sq?'<div class="box"><table><tbody><tr><td>الموجة</td><td class="n">'+esc(fmtS(R.sq.A.t))+' ← '+esc(fmtS(R.sq.B.t))+'</td></tr><tr><td>المدى السعري</td><td class="n">'+fmtP(R.sq.rng)+'$</td></tr><tr><td>وحدات السعر (÷'+S.scale+')</td><td class="n">'+R.sq.u.toFixed(1)+'</td></tr><tr><td>وحدات الزمن للموجة</td><td class="n">'+R.sq.tu+'</td></tr><tr><td>تاريخ التربيع</td><td class="n"><b>'+esc(fmtD(R.sq.t))+'</b></td></tr></tbody></table><div class="note">'+(Math.abs(R.sq.u-R.sq.tu)/Math.max(R.sq.u,1)<0.15?'الموجة نفسها قريبة من التربيع (السعر ≈ الزمن).':'غيّر المقياس من الإعدادات؛ تغيير المقياس يغيّر النتيجة.')+'</div></div>':'<div class="box">تحتاج قمة وقاعاً متتاليين.</div>';
+ setText('angLead','الدورة '+S.master+' '+uName()+' · T = (الزاوية ÷ 360) × '+S.master+(R.main?' · من '+fmtD(R.main.t):''));
+ $('tAng').innerHTML='<thead><tr><th>الزاوية</th><th class="n">الوحدات</th><th>التاريخ</th></tr></thead><tbody>'+ANG.map(g=>{const n=Math.round(S.master*g/360);return '<tr><td>'+g+'°</td><td class="n">'+n+'</td><td>'+(R.main?esc(fmtD(project(R.main,n))):'—')+'</td></tr>'}).join('')+'</tbody>';
+ // season
+ if(R.sea){const cm=new Date(now).getUTCMonth();$('tSea').innerHTML='<thead><tr><th>الشهر</th><th class="n">متوسط العائد</th><th>إيجابي</th><th class="n">أكبر صعود</th><th class="n">أكبر هبوط</th><th class="n">متوسط التذبذب</th><th class="n">سنوات</th></tr></thead><tbody>'+R.sea.map(s=>s.n?'<tr'+(s.m===cm?' style="font-weight:700"':'')+'><td>'+MONTHS[s.m]+(s.m===cm?' (الحالي)':'')+'</td><td class="n" style="color:'+(s.avg>=0?'var(--up)':'var(--dn)')+'">'+pct(s.avg)+'</td><td><div class="meter"><i style="width:'+(s.pos*100).toFixed(0)+'%"></i></div><span class="note">'+(s.pos*100).toFixed(0)+'%</span></td><td class="n">'+pct(s.best)+'</td><td class="n">'+pct(s.worst)+'</td><td class="n">'+(s.vol*100).toFixed(1)+'%</td><td class="n">'+s.n+'</td></tr>':'<tr><td>'+MONTHS[s.m]+'</td><td colspan="6">لا بيانات</td></tr>').join('')+'</tbody>'}
+ else $('tSea').innerHTML='<tbody><tr><td>تحتاج بيانات يومية لسنة ونصف على الأقل.</td></tr></tbody>';
+ // fourier
+ $('fou').innerHTML=R.fou&&R.fou.peaks.length?'<div class="scroll"><table><thead><tr><th class="n">طول الدورة</th><th class="n">≈ أيام تقويمية</th><th>القوة النسبية</th><th>القاع القادم المتوقع</th></tr></thead><tbody>'+R.fou.peaks.map(p=>'<tr><td class="n">'+p.P+' شمعة</td><td class="n">'+Math.round(p.P*dPB())+'</td><td><div class="meter"><i style="width:'+(p.rel*100).toFixed(0)+'%"></i></div><span class="note">'+(p.rel<.01?'أقل من 1':(p.rel*100).toFixed(0))+'%</span></td><td>'+(p.next?esc(fmtD(p.next)):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="note">العينة: آخر '+R.fou.n+' شمعة. أول دورتين فقط تدخلان في النوافذ كدورات تاريخية، وتُقاس من آخر قاع مكتشف.</p>':'<div class="box">تحتاج 200 شمعة يومية على الأقل.</div>';
+ // backtest
+ const bt=R.bt;$('bt').innerHTML=bt?'<div class="grid"><div class="box"><span class="note">نوافذ مختبرة</span><b style="display:block;font-size:26px">'+bt.n+'</b></div><div class="box"><span class="note">أصابت قمة أو قاعاً</span><b style="display:block;font-size:26px">'+(bt.rate*100).toFixed(0)+'%</b><span class="note">'+bt.hit+' من '+bt.n+'</span></div><div class="box"><span class="note">القاعدة العشوائية</span><b style="display:block;font-size:26px">'+(bt.base*100).toFixed(0)+'%</b><span class="note">'+(bt.rate>bt.base*1.2?'النوافذ أفضل من الصدفة':bt.rate<bt.base*0.8?'النوافذ أسوأ من الصدفة':'قريبة من الصدفة')+'</span></div></div>'+
+  '<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>النافذة</th><th class="n">الدرجة</th><th>النتيجة</th></tr></thead><tbody>'+bt.recent.map(c=>'<tr><td>'+esc(fmtD(c.start))+'</td><td class="n">'+c.score+'</td><td style="color:'+(c.hit?'var(--up)':'var(--dn)')+'">'+(c.hit?'أصابت':'فشلت')+'</td></tr>').join('')+'</tbody></table></div><p class="note">الاختبار يستثني الموسمية والدورات التاريخية لتجنب استخدام معلومات مستقبلية، تسجيل التوقعات الفاشلة جزء من المنهج.</p>'
+  :'<div class="box">يحتاج بيانات يومية (250 شمعة على الأقل) ونقطة ارتكاز داخل البيانات.</div>';
+ // moon
+ $('tMoon').innerHTML='<thead><tr><th>التاريخ</th><th>الطور</th><th class="n">بعد</th></tr></thead><tbody>'+R.moon.map(m=>'<tr><td>'+esc(fmtD(m.t))+'</td><td>'+m.s+' '+m.n+'</td><td class="n">'+Math.round((m.t-now)/DAY)+' يوم</td></tr>').join('')+'</tbody>';
+ renderNum();renderWy();renderPiv();renderRep();draw();
+}
+function renderPiv(){
+ const rows=allP.filter(p=>p.src!=='auto').concat(allP.filter(p=>p.src==='auto').slice(0,80)).sort((a,b)=>b.t-a.t);
+ $('tPiv').innerHTML='<thead><tr><th>ارتكاز</th><th>التاريخ</th><th>النوع</th><th class="n">السعر</th><th>المصدر</th><th></th></tr></thead><tbody>'+rows.map(p=>{const k=key(p);return '<tr><td><input type="checkbox" class="chk" data-k="'+esc(k)+'"'+(S.anchors.includes(k)?' checked':'')+' aria-label="ارتكاز"></td><td>'+esc(fmtD(p.t))+'</td><td style="color:'+(p.type==='H'?'var(--dn)':'var(--up)')+'">'+(p.type==='H'?'قمة':'قاع')+'</td><td class="n">'+fmtP(p.p)+'</td><td class="note">'+(p.src==='preset'?(p.snap?'تاريخي، مطابق للبيانات':'تاريخي تقريبي'):p.src==='auto'?'من البيانات':'يدوي')+'</td><td>'+(p.src==='manual'?'<button data-del="'+esc(k)+'">حذف</button>':'')+'</td></tr>'}).join('')+'</tbody>';
+}
+function renderRep(){
+ const m=R.main,now=lastT(),L=[...allP].filter(p=>p.type==='L')[0],H=[...allP].filter(p=>p.type==='H')[0],g=n=>m?fmtD(project(m,n)):'—';
+ const w=R.win.slice().sort((a,b)=>b.score-a.score).slice(0,3).sort((a,b)=>a.peak-b.peak);
+ const son=m?sonLevels(m.p):[];const near=bars.length?bars[bars.length-1].c:null;
+ const res=near&&son.length?son.map(l=>l.up).concat(son.map(l=>l.dn)).filter(x=>x>near).sort((a,b)=>a-b)[0]:null,sup=near&&son.length?son.map(l=>l.dn).concat(son.map(l=>l.up)).filter(x=>x<near).sort((a,b)=>b-a)[0]:null;
+ const sea=R.sea?R.sea[new Date(now).getUTCMonth()]:null;
+ const t=['السوق: الذهب XAUUSD','تاريخ التحليل: '+fmtD(now),'الفريم الرئيسي: اليومي ('+(uName()==='يوم'?'أيام تقويمية':'شموع')+')','',
+ 'آخر قمة: '+(H?fmtP(H.p)+'$':'—'),'تاريخ القمة: '+(H?fmtD(H.t):'—'),'','آخر قاع: '+(L?fmtP(L.p)+'$':'—'),'تاريخ القاع: '+(L?fmtD(L.t):'—'),'',
+ 'دورات جان (من '+(m?(m.type==='H'?'قمة ':'قاع ')+fmtD(m.t):'—')+'):',...[30,45,60,90,120,144,180,225,270,360].map(n=>n+': '+g(n)),'',
+ 'دورات فيبوناتشي:',...[13,21,34,55,89,144,233].map(n=>n+': '+g(n)),'',
+ 'الدورات التاريخية:','متوسط القيعان: '+(R.hL?R.hL.mean.toFixed(1)+' '+uName():'—'),'متوسط القمم: '+(R.hH?R.hH.mean.toFixed(1)+' '+uName():'—'),
+ 'متوسط الصعود: '+(isNaN(R.legs.upD)?'—':R.legs.upD.toFixed(1)+' '+uName()),'متوسط الهبوط: '+(isNaN(R.legs.dnD)?'—':R.legs.dnD.toFixed(1)+' '+uName()),
+ 'الانحراف المعياري: قيعان '+(R.hL?R.hL.sd.toFixed(1):'—')+' · قمم '+(R.hH?R.hH.sd.toFixed(1):'—'),'',
+ 'الموسمية: '+(sea&&sea.n?MONTHS[sea.m]+' متوسط '+pct(sea.avg)+'، إيجابي '+(sea.pos*100).toFixed(0)+'% من '+sea.n+' سنة':'—'),
+ 'التواريخ السنوية: '+(m?'ذكرى الارتكاز '+fmtS(m.t):'—'),'الدورات القمرية: '+R.moon.filter(x=>/بدر|جديد/.test(x.n)).slice(0,4).map(x=>x.n+' '+fmtS(x.t)).join('، '),'',
+ 'التوافق الزمني:',...['النافذة الأولى','النافذة الثانية','النافذة الثالثة'].map((n,i)=>n+': '+(w[i]?fmtD(w[i].peak)+(w[i].end>w[i].start?' (المدى '+fmtS(w[i].start)+' – '+fmtS(w[i].end)+')':'')+' · درجة '+w[i].score+' · '+w[i].parts.join('، '):'—')),'',
+ 'تأكيد السعر:','الاتجاه: ','السيولة: ','الهيكل: ','الزخم: ','الدعم (مربع التسعة): '+(sup?fmtP(sup)+'$':'—'),'المقاومة (مربع التسعة): '+(res?fmtP(res)+'$':'—'),'',
+ 'السيناريو الصاعد: ','السيناريو الهابط: ','شروط التأكيد: Liquidity Sweep ثم MSS ثم Displacement وFVG وإعادة اختبار داخل النافذة','شروط الإلغاء: مرور النافذة دون تغير في الهيكل','النتيجة النهائية: ','',
+ 'التحليل الرقمي:',...(R.num?['السعر الحالي: '+fmtP(R.num.cur)+'$ · ATR: '+(R.num.atr?fmtP(R.num.atr):'—'),'أقرب مقاومة: '+zTxt(R.num.above[0])+(R.num.above[0]?' · درجة '+R.num.above[0].score:''),'أقرب دعم: '+zTxt(R.num.below[0])+(R.num.below[0]?' · درجة '+R.num.below[0].score:''),...R.pt.slice(0,3).map(r=>'الانعكاس المحتمل '+fmtD(r.w.peak)+': قمة عند '+zTxt(r.up)+' أو قاع عند '+zTxt(r.dn)+' · خط 1×1: '+fmtP(r.p11))]:['—']),'',
+ ...wyReport(),'',
+ 'تنبيه: النوافذ الزمنية والمستويات الرقمية أدوات مراقبة وليست ضماناً للانعكاس أو الربح.'];
+ $('rep').textContent=t.join('\n');
+}
+
+/* ---------- chart ---------- */
+let layout=null;const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function draw(){
+ const cv=$('cv'),box=cv.parentElement,W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1;if(!W||!H)return;
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const ink=getComputedStyle(document.body).color,col=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+ const up=col('--up'),dn=col('--dn'),mut=col('--mut'),line=col('--line'),gold='#c9a227';
+ const now=lastT(),narrow=W<520;
+ const CBR=cbars&&cbars.length?cbars:bars;let vis=[];
+ if(CBR.length){const v=S.view==='all'?bars.length:Math.min(bars.length,+S.view),tS=bars.length?bars[bars.length-v].t:CBR[0].t;vis=CBR.filter(b=>b.t>=tS);if(vis.length<30)vis=CBR.slice(-Math.min(CBR.length,300))}
+ const AXT=vis.map(b=>b.t);if(AXT.length){const ms=cMs();let tt=AXT[AXT.length-1],g2=0;const endT=Math.max(tt,now)+S.hor*DAY,cap=CBR===bars?3000:Math.max(20,Math.round(vis.length*0.5));while(tt<endT&&g2++<cap){tt=cStep(tt,ms);AXT.push(tt)}}
+ const NA=AXT.length,tIx=t=>{if(t<=AXT[0])return(t-AXT[0])/cMs();if(t>=AXT[NA-1])return NA-1+(t-AXT[NA-1])/cMs();let a=0,b=NA-1;while(b-a>1){const m=(a+b)>>1;if(AXT[m]<=t)a=m;else b=m}return a+(t-AXT[a])/((AXT[b]-AXT[a])||1)};
+ const t0=NA?AXT[0]:Math.min(now-1100*DAY,...R.anc.map(a=>a.t))-30*DAY,t1=NA?AXT[NA-1]:now+S.hor*DAY;
+ const pr=narrow?50:64,pl=8,pt=22,pb=26,x=NA>1?t=>pl+tIx(t)/(NA-1)*(W-pl-pr):t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
+ let lo=Infinity,hi=-Infinity;vis.forEach(b=>{lo=Math.min(lo,b.l);hi=Math.max(hi,b.h)});
+ const pvis=allP.filter(p=>p.t>=t0&&p.t<=t1);if(!vis.length)pvis.forEach(p=>{lo=Math.min(lo,p.p);hi=Math.max(hi,p.p)});
+ if(!isFinite(lo)){lo=1000;hi=6000}const pad=(hi-lo)*.08||10;lo-=pad;hi+=pad;
+ const vh=HASVOL&&vis.length?Math.round((H-pt-pb)*0.16):0,pbP=pb+(vh?vh+6:0);
+ const y=p=>pt+(hi-p)/(hi-lo)*(H-pt-pbP);
+ // windows
+ const wins=R.win.concat(R.past);const dW=!INTRA&&cMs()<20*36e5;wins.forEach(c=>{const a=dW?x(c.start):x(c.start-BAR*.5),b=dW?x(c.end+DAY):x(c.end+BAR*.5);g.fillStyle='rgba(201,162,39,'+(0.12+c.score/100*0.5).toFixed(2)+')';g.fillRect(a,pt,Math.max(3,b-a),H-pt-pb)});
+ // grid
+ g.font='12px "IBM Plex Sans Arabic",sans-serif';g.textBaseline='middle';g.strokeStyle=line;g.lineWidth=1;
+ const step=niceStep((hi-lo)/(narrow?4:6));for(let p=Math.ceil(lo/step)*step;p<hi;p+=step){const yy=Math.round(y(p))+.5;g.beginPath();g.moveTo(pl,yy);g.lineTo(W-pr,yy);g.stroke();g.fillStyle=mut;g.textAlign='left';g.fillText(Math.round(p).toLocaleString('en-US'),W-pr+6,yy)}
+ // time ticks
+ const span=(t1-t0)/DAY,mStep=span>2000?12:span>900?6:span>400?3:span>150?1:0;g.textAlign='center';g.textBaseline='top';
+ if(mStep){const d=new Date(t0);let yy=d.getUTCFullYear(),mm=d.getUTCMonth()+1;let lastX=-99;for(;;mm++){if(mm>11){mm=0;yy++}const t=Date.UTC(yy,mm,1);if(t>t1)break;if(mm%mStep)continue;const xx=x(t);if(xx-lastX<(narrow?44:60))continue;lastX=xx;g.fillStyle=mut;g.fillText(mm===0?String(yy):MONTHS[mm].slice(0,narrow?3:10),xx,H-pb+6);g.strokeStyle=line;g.beginPath();g.moveTo(xx+.5,H-pb);g.lineTo(xx+.5,H-pb+4);g.stroke()}}
+ else{const st=Math.max(1,Math.round(span/(narrow?4:8)))*DAY;for(let t=dayUTC(t0)+DAY;t<=t1;t+=st){const xx=x(t);g.fillStyle=mut;const d=new Date(t);g.fillText(d.getUTCDate()+' '+MONTHS[d.getUTCMonth()].slice(0,narrow?3:10),xx,H-pb+6)}}
+ // price zones
+ const N=R.num;if(N){g.textAlign='left';g.textBaseline='middle';let lyy=-99;N.zones.slice().sort((a,b)=>b.mid-a.mid).forEach(z=>{if(!(z.mid>lo&&z.mid<hi))return;const a=y(z.hi+N.tol*.5),b=y(z.lo-N.tol*.5);g.fillStyle=z.mid>N.cur?dn:up;g.globalAlpha=0.07+z.score/100*0.25;g.fillRect(pl,a,W-pl-pr,Math.max(2,b-a));g.globalAlpha=1;if(z.score>=50&&!narrow&&(a+b)/2-lyy>15){lyy=(a+b)/2;g.fillStyle=mut;g.fillText(fmtP(z.mid)+' · '+z.score,pl+4,lyy)}});
+  R.pt.slice(0,4).forEach(r=>{[[r.up,dn],[r.dn,up]].forEach(([z,c])=>{if(!z||!(z.mid>lo&&z.mid<hi))return;const a=x(r.w.start-BAR),b=x(r.w.end+BAR),ya=y(z.hi+N.tol),yb=y(z.lo-N.tol);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(a,ya,Math.max(6,b-a),Math.max(6,yb-ya));g.lineWidth=1})});
+  if(R.main){const m=R.main,dir=m.type==='L'?1:-1,xa=x(norm(m.t)),pe=m.p+dir*unitsTo(m,t1)*S.scale;g.strokeStyle=ink;g.globalAlpha=.6;g.setLineDash([6,4]);g.beginPath();g.moveTo(xa,y(m.p));g.lineTo(x(t1),y(pe));g.stroke();g.setLineDash([]);g.globalAlpha=1}}
+ if(false){g.setLineDash([4,4]);g.textBaseline='bottom';g.textAlign='right';sonLevels(R.main.p).filter(l=>l.a%90===0).forEach(l=>[l.up,l.dn].forEach(p=>{if(!(p>lo&&p<hi))return;const yy=Math.round(y(p))+.5;g.strokeStyle=mut;g.globalAlpha=.55;g.beginPath();g.moveTo(pl,yy);g.lineTo(W-pr,yy);g.stroke();g.globalAlpha=1;if(!narrow){g.fillStyle=mut;g.fillText(l.a+'°',W-pr-4,yy-1)}}));g.setLineDash([])}
+ // volume profile + range box
+ const WY=R.wy;if(WY&&vis.length){const vp=WY.vp,pw=(W-pl-pr)*0.15;g.fillStyle=ink;g.globalAlpha=.13;vp.prof.forEach((v,i)=>{const pa=vp.lo+i*vp.bw,pb2=pa+vp.bw;if(pb2<lo||pa>hi)return;const ya=y(pb2),yb=y(pa);g.fillRect(W-pr-v/vp.max*pw,ya,v/vp.max*pw,Math.max(1,yb-ya-0.5))});g.globalAlpha=1;
+  if(vp.poc>lo&&vp.poc<hi){g.strokeStyle=ink;g.globalAlpha=.7;g.beginPath();g.moveTo(W-pr-pw,y(vp.poc));g.lineTo(W-pr,y(vp.poc));g.stroke();g.globalAlpha=1;g.fillStyle=ink;g.textAlign='right';g.textBaseline='bottom';g.fillText('POC',W-pr-2,y(vp.poc)-1)}
+  if(WY.range){const xa=Math.max(pl,x(norm(bars[WY.range.s].t))),xb=x(norm(bars[bars.length-1].t)),ya=y(WY.res),yb=y(WY.sup);g.strokeStyle=ink;g.setLineDash([5,3]);g.lineWidth=1.5;g.strokeRect(xa,ya,xb-xa,yb-ya);g.setLineDash([]);g.lineWidth=1;g.fillStyle=ink;g.textAlign='left';g.textBaseline='bottom';g.fillText('نطاق وايكوف',xa+3,ya-2)}}
+ // candles
+ const cw=Math.max(1,Math.min(16,(W-pl-pr)/Math.max(1,NA-1)*0.7));
+ vis.forEach(b=>{const xx=x(b.t),c=b.c>=b.o?up:dn;g.strokeStyle=c;g.fillStyle=c;g.beginPath();g.moveTo(Math.round(xx)+.5,y(b.h));g.lineTo(Math.round(xx)+.5,y(b.l));g.stroke();if(cw>=2){const a=y(Math.max(b.o,b.c)),bb=y(Math.min(b.o,b.c));g.fillRect(xx-cw/2,a,cw,Math.max(1,bb-a))}});
+ if(!vis.length){const ps=pvis.slice().sort((a,b)=>a.t-b.t);g.strokeStyle=mut;g.lineWidth=1.5;g.beginPath();ps.forEach((p,i)=>i?g.lineTo(x(p.t),y(p.p)):g.moveTo(x(p.t),y(p.p)));g.stroke();g.lineWidth=1}
+ // volume bars
+ if(vh){const vmax=Math.max(...vis.map(b=>b.v||0))||1,yb=H-pb;vis.forEach(b=>{const xx=x(b.t),hh=(b.v||0)/vmax*vh;g.fillStyle=b.c>=b.o?up:dn;g.globalAlpha=.5;g.fillRect(xx-Math.max(1,cw/2),yb-hh,Math.max(1,cw),hh);g.globalAlpha=1})}
+ // wyckoff events
+ if(WY&&vis.length){g.font='600 11px "IBM Plex Sans Arabic",sans-serif';g.textAlign='center';const used={};WY.ev.forEach(e=>{const t=norm(e.t);if(t<t0)return;const b=bars[e.i],top=Math.abs(e.p-b.h)<Math.abs(e.p-b.l),xx=x(t),kk=Math.round(xx/30)+(top?'t':'b'),off=(used[kk]=(used[kk]||0)+1)-1;g.fillStyle=BULLEV.includes(e.code)?up:BEAREV.includes(e.code)?dn:ink;g.textBaseline=top?'bottom':'top';g.fillText(e.code,xx,top?y(b.h)-14-off*13:y(b.l)+14+off*13)});g.font='12px "IBM Plex Sans Arabic",sans-serif'}
+ // pivots
+ g.textAlign='center';pvis.forEach(p=>{const xx=x(norm(p.t)),yy=y(p.p),isA=S.anchors.includes(key(p));g.fillStyle=p.type==='H'?dn:up;const s=isA?7:4;g.beginPath();if(p.type==='H'){g.moveTo(xx,yy-4);g.lineTo(xx-s,yy-4-s*1.4);g.lineTo(xx+s,yy-4-s*1.4)}else{g.moveTo(xx,yy+4);g.lineTo(xx-s,yy+4+s*1.4);g.lineTo(xx+s,yy+4+s*1.4)}g.fill();
+  if(isA){g.fillStyle=ink;g.textBaseline=p.type==='H'?'bottom':'top';g.fillText(fmtP(p.p),xx,p.type==='H'?yy-16:yy+16)}});
+ // now line
+ const xn=Math.round(x(vis.length?vis[vis.length-1].t:now))+.5;g.strokeStyle=ink;g.setLineDash([2,3]);g.beginPath();g.moveTo(xn,pt);g.lineTo(xn,H-pb);g.stroke();g.setLineDash([]);g.fillStyle=ink;g.textBaseline='top';g.textAlign='center';g.fillText(bars.length?'آخر شمعة':'اليوم',xn,4);
+ // moon
+ g.textBaseline='top';R.moon.forEach(m=>{if(/بدر|جديد/.test(m.n)){g.fillStyle=mut;g.fillText(m.s,x(m.t),pt+2)}});
+ // top window labels
+ g.fillStyle=ink;g.textBaseline='bottom';let lx=-99;R.win.filter(c=>c.score>=50).forEach(c=>{const xx=x((c.start+c.end)/2);if(xx-lx<22)return;lx=xx;g.fillText(String(c.score),xx,H-pb-2)});
+ layout={x,t0,t1,W,pl,pr,vis,wins,AXT};
+}
+function niceStep(r){const p=10**Math.floor(Math.log10(r)),f=r/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
+function tap(ev){if(!layout)return;const rc=$('cv').getBoundingClientRect(),px=ev.clientX-rc.left,{t0,t1,W,pl,pr,AXT}=layout;let t=t0+(px-pl)/(W-pl-pr)*(t1-t0);if(AXT&&AXT.length>1){const fi=Math.max(0,Math.min(AXT.length-1,(px-pl)/(W-pl-pr)*(AXT.length-1)));t=AXT[Math.round(fi)]}
+ const w=layout.wins.find(c=>t>=c.start-DAY&&t<=c.end+DAY);let s='';
+ if(layout.vis.length){let best=null,bd=Infinity;layout.vis.forEach(b=>{const d=Math.abs(b.t-t);if(d<bd){bd=d;best=b}});if(best&&bd<3*cMs())s=fmtD(best.t)+' · افتتاح '+fmtP(best.o)+' · أعلى '+fmtP(best.h)+' · أدنى '+fmtP(best.l)+' · إغلاق '+fmtP(best.c)}
+ if(!s)s=fmtD(norm(t));if(w)s+=' — نافذة '+fmtS(w.start)+' بدرجة '+w.score+': '+w.parts.join('، ');$('info').textContent=s}
+
+/* ---------- controls ---------- */
+const VIEWS=[[125,'6 أشهر'],[250,'سنة'],[500,'سنتان'],[1250,'5 سنوات'],['all','الكل']];
+function renderViews(){$('views').innerHTML=VIEWS.map(([v,l])=>'<button data-v="'+v+'" class="'+(String(S.view)===String(v)?'on':'')+'">'+l+'</button>').join('')}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v==='all'?'all':+b.dataset.v;renderViews();compute()});
+const FIELDS=[['sUnit','unit',0],['sK','k',1],['sTol','tol',1],['sHor','hor',1],['sMin','min',1],['sMaster','master',1],['sScale','scale',1],['sPtol','ptol',1],['sPmin','pmin',1],['sWrm','wrm',1],['sWmin','wmin',1]];
+function fillForm(){document.querySelectorAll('#degs button').forEach(b=>b.classList.toggle('on',+b.dataset.k===S.k));FIELDS.forEach(([id,k])=>$(id).value=S[k]);$('wts').innerHTML=Object.keys(WDEF).map(k=>'<label>'+WLAB[k]+'<input type="number" min="0" max="100" data-w="'+k+'" value="'+(+S.w[k])+'"></label>').join('');$('wwts').innerHTML=Object.keys(WWDEF).map(k=>'<label>'+WWLAB[k]+'<input type="number" min="0" max="100" data-ww="'+k+'" value="'+(+S.ww[k])+'"></label>').join('');$('wpts').innerHTML=Object.keys(WPDEF).map(k=>'<label>'+WPLAB[k]+'<input type="number" min="0" max="100" data-wp="'+k+'" value="'+(+S.wp[k])+'"></label>').join('');wSum()}
+function wSum(){const s=Object.values(S.w).reduce((a,b)=>a+(+b||0),0);setText('wSum','المجموع: '+s+(s!==100?' (يفضّل أن يكون 100)':''))}
+FIELDS.forEach(([id,k,isNum])=>$(id).addEventListener('change',()=>{let v=$(id).value;if(isNum){v=+v;if(!(v>=0)){fillForm();return}}S[k]=v;if(k==='k'&&S.k<2)S.k=2;compute()}));
+$('wwts').addEventListener('change',e=>{const k=e.target.dataset.ww;if(!k)return;S.ww[k]=Math.max(0,+e.target.value||0);compute()});
+$('wpts').addEventListener('change',e=>{const k=e.target.dataset.wp;if(!k)return;S.wp[k]=Math.max(0,+e.target.value||0);compute()});
+$('wts').addEventListener('change',e=>{const k=e.target.dataset.w;if(!k)return;S.w[k]=Math.max(0,+e.target.value||0);wSum();compute()});
+$('tPiv').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;S.anchors=S.anchors.filter(x=>x!==k);if(e.target.checked){S.anchors.push(k);S.anchors.sort((a,b)=>b.slice(1).localeCompare(a.slice(1)))}if(!S.anchors.length){e.target.checked=true;S.anchors=[k]}compute()});
+$('tPiv').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.del;if(!k)return;manual=manual.filter(m=>key({type:m.type,t:Date.parse(m.d.length>10?m.d+'Z':m.d)})!==k);S.anchors=S.anchors.filter(x=>x!==k);compute()});
+$('mAdd').addEventListener('click',()=>{const d=$('mDate').value,p=+$('mPrice').value,type=$('mType').value;if(!d||!(p>0)){setText('dataMsg','أدخل تاريخاً وسعراً صحيحين.');return}manual=manual.filter(m=>!(m.d===d&&m.type===type));manual.push({d,p,type});setBar();const k=key({type,t:Date.parse(d+'Z')});if(!S.anchors.includes(k))S.anchors.push(k);S.anchors.sort((a,b)=>b.slice(1).localeCompare(a.slice(1)));setText('dataMsg','أضيفت النقطة وعُلّمت كارتكاز.');compute()});
+
+/* ---------- live data + fixed analysis timeframe ---------- */
+let cbars=null;
+const TFS=[['1min','1د'],['5min','5د'],['15min','15د'],['1h','1س'],['4h','4س'],['1day','يومي']],tfN=v=>(TFS.find(x=>x[0]===v)||[0,v])[1];
+function cMs(){const B=cbars&&cbars.length?cbars:bars;if(B.length<3)return BAR;const d=[];for(let i=Math.max(1,B.length-300);i<B.length;i++)d.push(B[i].t-B[i-1].t);d.sort((a,b)=>a-b);return d[d.length>>1]||BAR}
+function cStep(t,ms){if(ms>=20*36e5){do{t+=DAY}while([0,6].includes(new Date(t).getUTCDay()));return t}let g=0;do{t+=ms;const d=new Date(t),w=d.getUTCDay(),h=d.getUTCHours();if(!(w===6||(w===0&&h<22)||(w===5&&h>=22)))break}while(g++<9999);return t}
+async function fetchTF(src,int,key){let nb;
+ if(src==='td'){if(!key)throw new Error('أدخل مفتاح Twelve Data');const r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+int+'&outputsize=5000&timezone=UTC&order=ASC&apikey='+encodeURIComponent(key));const j=await r.json();if(j.status==='error'||!Array.isArray(j.values))throw new Error(String(j.message||'رد غير متوقع'));nb=j.values.map(v=>({t:pdate(v.datetime),o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+(v.volume||0)}))}
+ else{const bi={'1day':'1d','4h':'4h','1h':'1h','15min':'15m','5min':'5m','1min':'1m'}[int];let all=[],end='';for(let k=0;k<3;k++){const r=await fetch('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval='+bi+'&limit=1000'+end);const a=await r.json();if(!Array.isArray(a))throw new Error(String(a.msg||'رد غير متوقع'));all=a.concat(all);if(a.length<1000)break;end='&endTime='+(a[0][0]-1)}nb=all.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
+ nb=nb.filter(b=>b.c>0&&isFinite(b.t)).sort((a,b)=>a.t-b.t);const u=[];nb.forEach(b=>{if(u.length&&u[u.length-1].t===b.t)u[u.length-1]=b;else u.push(b)});if(u.length<20)throw new Error('عدد الشموع قليل');return u}
+let lvBusy=false,lvTimer=null;
+async function loadLive(chartOnly){if(lvBusy)return;lvBusy=true;const L=S.live||(S.live={src:'bn',atf:'1day',ctf:'1day',auto:0}),key=$('lvKey').value.trim();setText('lvMsg','جارِ التحميل…');
+ try{if(!chartOnly){const u=await fetchTF(L.src,L.atf,key);const same=S.lastSrc==='live-'+L.src+'-'+L.atf;bars=u;if(!same)S.anchors=[];S.lastSrc='live-'+L.src+'-'+L.atf;setBar();S.unit=INTRA?'bars':'cal';if(!same){S.hor=INTRA?Math.max(3,Math.round(BAR*150/DAY)):Math.max(S.hor,90)}fillForm();compute()}
+  cbars=L.ctf&&L.ctf!==L.atf?await fetchTF(L.src,L.ctf,key):null;renderCtf();draw();
+  setText('lvMsg','متصل ✓ التحليل ثابت على '+tfN(L.atf)+' ('+bars.length+' شمعة) · الشارت على '+tfN(L.ctf||L.atf)+' · '+new Date().toLocaleTimeString('en-GB'));
+ }catch(e){setText('lvMsg','تعذّر الاتصال: '+(e&&e.message||e)+'. داخل Claude يُمنع الاتصال الخارجي؛ يعمل على موقعك.')}lvBusy=false}
+function renderCtf(){const L=S.live;$('ctfs').innerHTML=L?'<span class="note" style="margin:0 6px 0 0">فريم الشارت (التحليل ثابت على '+tfN(L.atf)+'):</span>'+TFS.map(([v,l])=>'<button data-tf="'+v+'" class="'+((L.ctf||L.atf)===v?'on':'')+'">'+l+'</button>').join(''):''}
+$('ctfs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S.live)return;S.live.ctf=b.dataset.tf;save();renderCtf();loadLive(true)});
+function lvSched(){clearInterval(lvTimer);const m=S.live?+S.live.auto:0;if(m>0)lvTimer=setInterval(()=>loadLive(),m*6e4)}
+$('lvGo').addEventListener('click',()=>{S.live={src:$('lvSrc').value,atf:$('lvAtf').value,ctf:(S.live&&S.live.ctf)||$('lvAtf').value,auto:+$('lvAuto').value};try{localStorage.setItem('gis-key',$('lvKey').value.trim())}catch(e){}save();lvSched();loadLive()});
+function lvInit(){try{$('lvKey').value=localStorage.getItem('gis-key')||''}catch(e){}const L=S.live;if(!L)return;$('lvSrc').value=L.src;$('lvAtf').value=L.atf;$('lvAuto').value=String(L.auto||0);renderCtf();lvSched();loadLive()}
+
+function useText(txt){cbars=null;try{bars=parseCSV(txt);S.anchors=[];setText('dataMsg','تم تحميل '+bars.length+' شمعة من '+fmtD(bars[0].t)+' إلى '+fmtD(bars[bars.length-1].t)+'.');setBar();S.unit=INTRA?'bars':'cal';S.hor=INTRA?Math.max(3,Math.round(BAR*150/DAY)):Math.max(S.hor,90);if(INTRA)S.view=250;fillForm();compute()}catch(err){setText('dataMsg','تعذّر قراءة البيانات: '+err.message)}}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>useText(String(r.result));r.readAsText(f)});
+$('loadPaste').addEventListener('click',()=>useText($('paste').value));
+$('clearData').addEventListener('click',()=>{bars=[];S.anchors=[];S.unit='cal';fillForm();setText('dataMsg','حُذفت البيانات.');compute()});
+$('copyRep').addEventListener('click',()=>{navigator.clipboard.writeText($('rep').textContent).then(()=>setText('copyMsg','تم النسخ.'),()=>setText('copyMsg','النسخ غير متاح هنا، حدّد النص يدوياً.'))});
+$('cv').addEventListener('click',tap);
+$('degs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.k=+b.dataset.k;S.anchors=[];fillForm();compute()});
+const ro=new ResizeObserver(()=>draw());ro.observe($('cv').parentElement);
+const mo=new MutationObserver(()=>draw());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+load();if(innerWidth<600&&S.view===250)S.view=125;renderViews();fillForm();compute();lvInit();
+}
+</script>
+</body>
+</html>
